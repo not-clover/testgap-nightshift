@@ -1,0 +1,16 @@
+# Dependencies: reinstalled with npm install, never committed
+node_modules/
+
+# Secrets: API keys and tokens live here, NEVER in Git
+.env
+
+# Omega's saved run state and memory: local to this machine
+.omega/
+
+# Working copies of the target repo the agents clone into
+workspace/
+
+# Build output and Python leftovers
+dist/
+__pycache__/
+.venv/
