@@ -7,7 +7,8 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "hello": "tsx src/hello.ts",
     "typecheck": "tsc --noEmit",
-    "scout": "tsx src/scout-cli.ts"
+    "scout": "tsx src/scout-cli.ts",
+    "fixer": "tsx src/fixer-cli.ts"
   },
   "repository": {
     "type": "git",
