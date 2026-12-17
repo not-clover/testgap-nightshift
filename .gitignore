@@ -14,3 +14,6 @@ workspace/
 dist/
 __pycache__/
 .venv/
+
+# Run logs: kept locally, the final 6-hour log is copied into the repo by hand
+logs/
