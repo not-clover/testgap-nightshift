@@ -1,0 +1,30 @@
+{
+  "name": "testgap-nightshift",
+  "version": "1.0.0",
+  "description": "A team of AI agents that works overnight to close the riskiest test-coverage gaps in a Python repo. SonarQube Cloud finds the gaps, Omega runs the agent team, and Tirion writes the tests. Mutation testing checks that every test actually catches bugs.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "hello": "tsx src/hello.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/not-clover/testgap-nightshift.git"
+  },
+  "keywords": [],
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/not-clover/testgap-nightshift/issues"
+  },
+  "homepage": "https://github.com/not-clover/testgap-nightshift#readme",
+  "dependencies": {
+    "@future-agi/omega-core": "^1.4.2",
+    "dotenv": "^18.0.10"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  }
+}
