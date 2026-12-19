@@ -88,7 +88,11 @@ async function checkQuality(task: TestTask, fix: FixOutcome, verdict: Verdict): 
     verdict.reasons.push(`tests caught only ${killed}/${tested} planted bugs (need ${MIN_MUTATION_SCORE * 100}%)`);
   }
 
-  verdict.review = await reviewTests(task.sourceFile, task.uncoveredLines, fix.testFile);
+  verdict.review = await reviewTests(task.sourceFile, task.uncoveredLines, fix.testFile, {
+    stableRuns: verdict.stableRuns,
+    killed,
+    tested,
+  });
   if (verdict.review.verdict === "reject") verdict.reasons.push(`AI reviewer rejected: ${verdict.review.summary}`);
 }
 

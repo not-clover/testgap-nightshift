@@ -10,7 +10,8 @@
     "scout": "tsx src/scout-cli.ts",
     "fixer": "tsx src/fixer-cli.ts",
     "checks": "tsx src/checks-cli.ts",
-    "skeptic": "tsx src/skeptic-cli.ts"
+    "skeptic": "tsx src/skeptic-cli.ts",
+    "night": "tsx src/night-cli.ts"
   },
   "repository": {
     "type": "git",
@@ -23,7 +24,7 @@
   },
   "homepage": "https://github.com/not-clover/testgap-nightshift#readme",
   "dependencies": {
-    "@future-agi/omega-core": "^1.4.2",
+    "@future-agi/omega-core": "^1.5.0",
     "dotenv": "^18.0.10"
   },
   "devDependencies": {

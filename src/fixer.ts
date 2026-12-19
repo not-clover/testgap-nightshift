@@ -13,6 +13,8 @@ export interface TestTask {
   sourceFile: string;     // e.g. "src/textblob/en/inflect.py"
   uncoveredLines: string; // e.g. "548, 554-559, 565-574"
   brief: string;          // what to focus on (written by the Planner later; by hand for now)
+  lessons?: string[];     // lessons from earlier rejected tasks (from Omega memory)
+  feedback?: string;      // why a previous attempt at THIS task was rejected (retry pass)
 }
 
 export interface FixResult {
@@ -50,6 +52,8 @@ function buildPrompt(task: TestTask, testFile: string): string {
     `   Never run "python -c", piped scripts or other ad-hoc commands. Commands run in Windows PowerShell, where complex quoting breaks.`,
     `   Fix your tests until they all pass. If a line truly cannot be tested, leave it and say why.`,
     ``,
+    ...(task.lessons?.length ? [`LESSONS FROM EARLIER TASKS (follow them):`, ...task.lessons.map((lesson) => `- ${lesson}`), ``] : []),
+    ...(task.feedback ? [`A PREVIOUS ATTEMPT AT THIS TASK WAS REJECTED. Fix exactly this: ${task.feedback}`, ``] : []),
     `When done, reply with a short summary: which lines you covered, and any you could not.`,
   ].join("\n");
 }
