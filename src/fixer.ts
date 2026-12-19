@@ -76,7 +76,8 @@ export async function runFixer(task: TestTask): Promise<FixResult> {
     tirion = await runTirion(buildPrompt(task, testFile), config.targetRepo, TIRION_TIMEOUT_SECONDS);
   } finally {
     stopHeartbeat(); // "finally" runs even if Tirion throws, so the heartbeat never keeps ticking forever
-  }  log("fixer", `Tirion finished: ${tirion.status} (exit ${tirion.exitCode}, ~$${tirion.estimatedUsd.toFixed(4)})`);
+  }
+  log("fixer", `Tirion finished: ${tirion.status} (exit ${tirion.exitCode}, ~$${tirion.estimatedUsd.toFixed(4)})`);
 
   // Keep only changes inside tests/. Everything else is reported, then thrown away.
   const changes = changedFiles();

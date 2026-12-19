@@ -3,11 +3,10 @@
 // The AI decides HOW to group those lines and writes a brief for each group.
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { runAgent } from "@future-agi/omega-core";
 import { config } from "./config.js";
 import type { TestTask } from "./fixer.js";
+import { askAgent } from "./agent.js";
 import { log } from "./log.js";
-import { RetryableError, withRetry } from "./retry.js";
 import type { Gap } from "./scout.js";
 
 const MAX_LINES_PER_TASK = 12; // small tasks: easier for Tirion, easier to verify, cheaper to retry
@@ -84,14 +83,7 @@ async function planFile(sourceFile: string, untested: number[]): Promise<Planned
   const numbered = source.map((text, index) => `${index + 1}: ${text}`).join("\n");
   const input = `FILE: ${sourceFile}\nUNTESTED LINES: ${toRanges(untested)}\n\n${numbered}`;
   try {
-    const result = await withRetry(`plan ${sourceFile}`, async () => {
-      try {
-        return await runAgent({ name: "planner", instructions: INSTRUCTIONS, model: config.model }, input);
-      } catch (error) {
-        throw new RetryableError((error as Error).message);
-      }
-    });
-    const text = typeof result.content === "string" ? result.content : JSON.stringify(result.content);
+    const text = await askAgent("planner", INSTRUCTIONS, input);
     const groups = validateGroups(text, untested);
     const planned = groups.reduce((sum, group) => sum + group.lines.length, 0);
     log("planner", `${sourceFile}: ${groups.length} tasks covering ${planned} of ${untested.length} untested lines`);

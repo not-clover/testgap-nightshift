@@ -2,7 +2,7 @@
 // GitHub Actions and SonarQube Cloud, and (2) the Morning Report a developer reads with their coffee.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { runAgent } from "@future-agi/omega-core";
+import { askAgent, omegaSpendSince } from "./agent.js";
 import { getBaseline, measureCoverage } from "./checks.js";
 import { config } from "./config.js";
 import type { FixResult } from "./fixer.js";
@@ -10,8 +10,7 @@ import { gh, git } from "./git.js";
 import { log } from "./log.js";
 import { lessonsSince } from "./memory.js";
 import type { TaskOutcome } from "./night.js";
-import { RetryableError, withRetry } from "./retry.js";
-import type { Verdict } from "./skeptic.js";
+import { mutationSummary, type Verdict } from "./skeptic.js";
 
 export interface ReportResult {
   reportPath: string;
@@ -26,6 +25,9 @@ interface NightFacts {
 /** An outcome the Skeptic accepted, with both results guaranteed present. */
 type Shipped = TaskOutcome & { fix: FixResult; verdict: Verdict };
 const isShipped = (outcome: TaskOutcome): outcome is Shipped => Boolean(outcome.fix && outcome.verdict?.accepted);
+
+/** Estimated USD of every Tirion run among these outcomes. */
+export const tirionSpend = (outcomes: TaskOutcome[]) => outcomes.reduce((sum, outcome) => sum + (outcome.fix?.tirion.estimatedUsd ?? 0), 0);
 
 /** Counts log lines tonight that contain `text` (restarts recovered, retries survived...). */
 function countLogLines(text: string, sinceIso: string): number {
@@ -82,25 +84,20 @@ Mention anything that needs a human's attention. No headings, no hype, no emojis
 /** A short human summary written by the Reporter agent. Falls back to plain text if the AI is unavailable. */
 async function writeSummary(facts: object): Promise<string> {
   try {
-    const result = await withRetry("report summary", async () => {
-      try {
-        return await runAgent({ name: "reporter", instructions: SUMMARY_INSTRUCTIONS, model: config.model }, JSON.stringify(facts));
-      } catch (error) {
-        throw new RetryableError((error as Error).message);
-      }
-    });
-    return (typeof result.content === "string" ? result.content : JSON.stringify(result.content)).trim();
+    return (await askAgent("reporter", SUMMARY_INSTRUCTIONS, JSON.stringify(facts))).trim();
   } catch {
     return "The summary agent was unavailable; the numbers below are complete.";
   }
 }
 
-export async function writeMorningReport(night: NightFacts, outcomes: TaskOutcome[], plannedCount: number): Promise<ReportResult> {
+export async function writeMorningReport(night: NightFacts, outcomes: TaskOutcome[], plannedCount: number, stopReason?: string): Promise<ReportResult> {
   const shipped = outcomes.filter(isShipped);
   const rejected = outcomes.filter((outcome) => outcome.verdict && !outcome.verdict.accepted);
   const failed = outcomes.filter((outcome) => outcome.error);
   const baseline = await getBaseline();
-  const spent = outcomes.reduce((sum, outcome) => sum + (outcome.fix?.tirion.estimatedUsd ?? 0), 0);
+  const tirionUsd = tirionSpend(outcomes);
+  const omegaUsd = omegaSpendSince(night.startedAt);
+  const spent = tirionUsd + omegaUsd;
   const hours = (Date.now() - Date.parse(night.startedAt)) / 3_600_000;
 
   // 1. One branch with every accepted test, checked as a whole (tests can clash with each other).
@@ -133,6 +130,7 @@ export async function writeMorningReport(night: NightFacts, outcomes: TaskOutcom
     failed: failed.length,
     suspiciousExpectations: suspicious.length,
     estimatedCostUsd: Number(spent.toFixed(2)),
+    ...(stopReason ? { stoppedEarlyBecause: stopReason } : {}),
   };
   const summary = await writeSummary(facts);
   const reportPath = resolve(`reports/morning-${night.nightId}.md`);
@@ -149,8 +147,9 @@ export async function writeMorningReport(night: NightFacts, outcomes: TaskOutcom
     `| Whole suite passes | ${baseline.testsPassed ? "yes" : "no"} | ${after.testsPassed ? "yes" : "**NO, see below**"} |`,
     ``,
     `**Tasks:** ${plannedCount} planned · ${shipped.length} accepted · ${rejected.length} rejected · ${failed.length} failed · ${Math.max(0, plannedCount - outcomes.filter((o) => !o.task.id.endsWith("-retry")).length)} not reached`,
-    `**Cost:** ~$${spent.toFixed(2)} (Tirion, at list prices; covered by AWS free-plan credits) · **Ran:** ${hours.toFixed(1)} h unattended`,
-    `**Reliability:** ${countLogLines("Resuming night", night.startedAt)} restart(s) recovered from Omega's journal · ${countLogLines("[retry]", night.startedAt)} transient error(s) retried`,
+    `**Cost:** ~$${spent.toFixed(2)} (Tirion $${tirionUsd.toFixed(2)} + Omega agents $${omegaUsd.toFixed(2)}, at list prices; covered by AWS free-plan credits) · **Ran:** ${hours.toFixed(1)} h unattended`,
+    `**Reliability:** ${countLogLines("Resuming night", night.startedAt)} restart(s) recovered from Omega's journal · ${countLogLines("trying again in", night.startedAt)} failed step(s) re-attempted · ${countLogLines("[retry]", night.startedAt)} transient error(s) retried`,
+    ...(stopReason && stopReason !== "shift time was up" ? [`**Stopped early:** ${stopReason}`] : []),
     ``,
     `## ⚠️ Needs a human (${suspicious.length})`,
     `Expected values the AI reviewer found odd. The tests pass, so this is what TextBlob does today, but it may be a bug worth checking.`,
@@ -160,7 +159,7 @@ export async function writeMorningReport(night: NightFacts, outcomes: TaskOutcom
     `## ✅ Shipped (${shipped.length})`,
     `| Task | File | Lines newly covered | Planted bugs caught | Reviewer score |`,
     `|---|---|---|---|---|`,
-    ...shipped.map((o) => `| \`${o.task.id}\` | \`${o.task.sourceFile}\` | ${o.verdict.newlyCoveredLines.length} | ${o.verdict.mutation?.killed ?? 0}/${o.verdict.mutation?.tested ?? 0} | ${o.verdict.review?.score ?? "-"}/5 |`),
+    ...shipped.map((o) => `| \`${o.task.id}\` | \`${o.task.sourceFile}\` | ${o.verdict.newlyCoveredLines.length} | ${mutationSummary(o.verdict.mutation)} | ${o.verdict.review?.score ?? "-"}/5 |`),
     ``,
     `## ❌ Rejected (${rejected.length}), and why`,
     ...(rejected.length > 0 ? rejected.map((o) => `- \`${o.task.id}\`: ${o.verdict?.reasons.join("; ")}`) : ["- None."]),
@@ -170,7 +169,7 @@ export async function writeMorningReport(night: NightFacts, outcomes: TaskOutcom
     ...(lessons.length > 0 ? lessons.map((lesson) => `- ${lesson}`) : ["- No new lessons."]),
     ``,
     `---`,
-    `Every shipped test passed 3/3 runs, raised coverage on untested lines, caught at least 60% of deliberately planted bugs, and passed an AI review. Only files in \`tests/\` were changed.`,
+    `Every shipped test passed 3/3 runs, raised coverage on untested lines, caught at least 60% of deliberately planted bugs (or, where no bug could be planted, scored at least 4/5 with the AI reviewer), and passed an AI review. Only files in \`tests/\` were changed.`,
   ];
 
   // 3. Pull request (only if the combined suite is green; a red suite is reported, never proposed).
@@ -184,7 +183,7 @@ export async function writeMorningReport(night: NightFacts, outcomes: TaskOutcom
   }
 
   saveReport(reportPath, lines); // final version, now including the PR and Sonar links
-    const prNote = prUrl ? `; pull request ${prUrl}` : "";
+  const prNote = prUrl ? `; pull request ${prUrl}` : "";
   log("reporter", `Morning Report written to ${reportPath}${prNote}`);
   return { reportPath, prUrl };
 }

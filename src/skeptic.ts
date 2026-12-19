@@ -11,6 +11,7 @@ import { reviewTests, type Review } from "./reviewer.js";
 import { writeJsonAtomic } from "./state.js";
 
 const MIN_MUTATION_SCORE = 0.6; // the tests must catch at least 60% of planted bugs
+const MIN_REVIEW_SCORE_WITHOUT_MUTANTS = 4; // when no bug can be planted, the AI reviewer must be convinced instead
 
 /** The only parts of a Fixer result the Skeptic needs. */
 export type FixOutcome = Pick<FixResult, "branch" | "testFile" | "committed">;
@@ -96,14 +97,24 @@ async function checkQuality(task: TestTask, fix: FixOutcome, verdict: Verdict): 
     tested,
   });
   if (verdict.review.verdict === "reject") verdict.reasons.push(`AI reviewer rejected: ${verdict.review.summary}`);
+  if (tested === 0 && verdict.review.score < MIN_REVIEW_SCORE_WITHOUT_MUTANTS) {
+    verdict.reasons.push(
+      `no bug could be planted in these lines, and the AI reviewer scored the tests only ${verdict.review.score}/5 (need ${MIN_REVIEW_SCORE_WITHOUT_MUTANTS} when mutation testing is impossible)`,
+    );
+  }
+}
+
+/** "3/4", or "n/a (no mutants possible)" when no bug could be planted in the task's lines. */
+export function mutationSummary(mutation: MutationResult | null): string {
+  if (!mutation) return "-";
+  return mutation.tested > 0 ? `${mutation.killed}/${mutation.tested}` : "n/a (no mutants possible)";
 }
 
 /** Saves the verdict (crash-safe) and logs a one-line summary. */
 function finish(verdict: Verdict): Verdict {
   writeJsonAtomic(verdictFile(verdict.taskId), verdict);
   if (verdict.accepted) {
-    const caught = `${verdict.mutation?.killed ?? 0}/${verdict.mutation?.tested ?? 0}`;
-    log("skeptic", `ACCEPTED ${verdict.taskId}: +${verdict.newlyCoveredLines.length} lines covered, ${caught} planted bugs caught`);
+    log("skeptic", `ACCEPTED ${verdict.taskId}: +${verdict.newlyCoveredLines.length} lines covered, planted bugs caught: ${mutationSummary(verdict.mutation)}`);
   } else {
     log("skeptic", `REJECTED ${verdict.taskId}: ${verdict.reasons.join("; ")}`);
   }

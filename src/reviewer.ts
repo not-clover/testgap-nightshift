@@ -2,9 +2,8 @@
 // Its opinion comes last and is only asked for once all the factual checks have passed.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { runAgent } from "@future-agi/omega-core";
 import { config } from "./config.js";
-import { RetryableError, withRetry } from "./retry.js";
+import { askAgent } from "./agent.js";
 
 export interface Review {
   verdict: "approve" | "reject";
@@ -51,7 +50,9 @@ export async function reviewTests(sourceFile: string, lines: string, testFile: s
   const testCode = readFileSync(join(config.targetRepo, testFile), "utf8");
   const input = [
     `VERIFIED FACTS: all tests passed ${facts.stableRuns}/3 runs on Windows (Python 3.12); the whole suite passes;`,
-    `the tests caught ${facts.killed} of ${facts.tested} deliberately planted bugs.`,
+    facts.tested > 0
+      ? `the tests caught ${facts.killed} of ${facts.tested} deliberately planted bugs.`
+      : `no bug could be planted in these lines (no comparisons, arithmetic, booleans or returns), so mutation testing could not check these tests. Your score decides: give 4 or 5 only if the asserts pin down exact results.`,
     ``,
     `SOURCE ${sourceFile} (target lines ${lines}):`,
     sourceExcerpt(sourceFile, lines),
@@ -60,16 +61,7 @@ export async function reviewTests(sourceFile: string, lines: string, testFile: s
     testCode,
   ].join("\n");
 
-  const result = await withRetry("AI review", async () => {
-    try {
-      return await runAgent({ name: "skeptic-reviewer", instructions: INSTRUCTIONS, model: config.model }, input);
-    } catch (error) {
-      throw new RetryableError((error as Error).message);
-    }
-  });
-
-  const text = typeof result.content === "string" ? result.content : JSON.stringify(result.content);
-  return parseReview(text);
+  return parseReview(await askAgent("skeptic-reviewer", INSTRUCTIONS, input));
 }
 
 /** Pulls the JSON object out of the reply and checks every field, because AI output can be malformed. */

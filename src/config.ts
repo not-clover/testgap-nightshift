@@ -23,6 +23,9 @@ export const config = {
   nightHours: Number(process.env.NIGHT_HOURS ?? 7),
   budgetUsd: Number(process.env.BUDGET_USD ?? 8),
   maxTasks: Number(process.env.MAX_TASKS ?? 999),
+  // List prices of MODEL in USD per million tokens, used to cost Omega agent calls.
+  omegaUsdPerMInput: Number(process.env.OMEGA_USD_PER_M_INPUT ?? 1),
+  omegaUsdPerMOutput: Number(process.env.OMEGA_USD_PER_M_OUTPUT ?? 3),
   skipFiles: (process.env.SKIP_FILES ?? "")
     .split(",")
     .map((file) => file.trim())
