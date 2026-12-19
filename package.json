@@ -8,7 +8,9 @@
     "hello": "tsx src/hello.ts",
     "typecheck": "tsc --noEmit",
     "scout": "tsx src/scout-cli.ts",
-    "fixer": "tsx src/fixer-cli.ts"
+    "fixer": "tsx src/fixer-cli.ts",
+    "checks": "tsx src/checks-cli.ts",
+    "skeptic": "tsx src/skeptic-cli.ts"
   },
   "repository": {
     "type": "git",

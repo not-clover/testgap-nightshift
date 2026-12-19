@@ -1,0 +1,108 @@
+// SKEPTIC: decides whether a Fixer branch is good enough to keep. Facts first, AI opinion last.
+import { config } from "./config.js";
+import {
+  countPassingRuns, filesChangedOnBranch, getBaseline, measureCoverage, newlyCoveredLines, runMutationCheck,
+  type CoverageSnapshot, type MutationResult,
+} from "./checks.js";
+import type { FixResult, TestTask } from "./fixer.js";
+import { git } from "./git.js";
+import { log } from "./log.js";
+import { reviewTests, type Review } from "./reviewer.js";
+import { writeJsonAtomic } from "./state.js";
+
+const MIN_MUTATION_SCORE = 0.6; // the tests must catch at least 60% of planted bugs
+
+/** The only parts of a Fixer result the Skeptic needs. */
+export type FixOutcome = Pick<FixResult, "branch" | "testFile" | "committed">;
+
+export interface Verdict {
+  taskId: string;
+  branch: string;
+  accepted: boolean;
+  reasons: string[];            // why it was rejected (empty when accepted)
+  outOfScope: string[];
+  stableRuns: number;
+  suiteResult: string;
+  coverageBefore: number;
+  coverageAfter: number;
+  newlyCoveredLines: number[];
+  mutation: MutationResult | null;
+  review: Review | null;
+  checkedAt: string;
+}
+
+export const verdictFile = (taskId: string) => `.omega/verdicts/${taskId}.json`;
+
+export async function runSkeptic(task: TestTask, fix: FixOutcome): Promise<Verdict> {
+  const verdict: Verdict = {
+    taskId: task.id, branch: fix.branch, accepted: false, reasons: [], outOfScope: [], stableRuns: 0,
+    suiteResult: "", coverageBefore: 0, coverageAfter: 0, newlyCoveredLines: [], mutation: null, review: null,
+    checkedAt: new Date().toISOString(),
+  };
+
+  if (!fix.committed) {
+    verdict.reasons.push("the Fixer produced no test file");
+    return finish(verdict);
+  }
+
+  const baseline = await getBaseline();
+  verdict.coverageBefore = baseline.totalPercent;
+
+  // CHECK 1: scope
+  verdict.outOfScope = filesChangedOnBranch(fix.branch).filter((file) => !file.startsWith("tests/"));
+  if (verdict.outOfScope.length > 0) verdict.reasons.push(`changed files outside tests/: ${verdict.outOfScope.join(", ")}`);
+
+  log("skeptic", `Checking ${fix.branch}`);
+  git("checkout", "--force", fix.branch);
+  try {
+    await checkFacts(task, fix, baseline, verdict);
+    // Only spend time (mutation) and money (AI) once the facts already pass.
+    if (verdict.reasons.length === 0) await checkQuality(task, fix, verdict);
+  } finally {
+    git("checkout", "--force", config.baseBranch); // always leave TextBlob clean on dev
+  }
+
+  verdict.accepted = verdict.reasons.length === 0;
+  return finish(verdict);
+}
+
+/** CHECKS 2-4: stable, whole suite passes, real coverage gain. */
+async function checkFacts(task: TestTask, fix: FixOutcome, baseline: CoverageSnapshot, verdict: Verdict): Promise<void> {
+  verdict.stableRuns = await countPassingRuns(fix.testFile);
+  if (verdict.stableRuns < 3) verdict.reasons.push(`new tests passed only ${verdict.stableRuns}/3 runs`);
+
+  const after = await measureCoverage("branch");
+  verdict.suiteResult = after.resultLine;
+  verdict.coverageAfter = after.totalPercent;
+  if (!after.testsPassed) verdict.reasons.push(`whole test suite failed: ${after.resultLine}`);
+
+  verdict.newlyCoveredLines = newlyCoveredLines(baseline, after, task.sourceFile);
+  if (verdict.newlyCoveredLines.length === 0) verdict.reasons.push(`no untested line in ${task.sourceFile} is covered now`);
+}
+
+/** CHECKS 5-6: planted bugs caught, and the AI reviewer's opinion. */
+async function checkQuality(task: TestTask, fix: FixOutcome, verdict: Verdict): Promise<void> {
+  verdict.mutation = await runMutationCheck(task.sourceFile, task.uncoveredLines, fix.testFile);
+  const { killed, tested } = verdict.mutation;
+  if (tested > 0 && killed / tested < MIN_MUTATION_SCORE) {
+    verdict.reasons.push(`tests caught only ${killed}/${tested} planted bugs (need ${MIN_MUTATION_SCORE * 100}%)`);
+  }
+
+  verdict.review = await reviewTests(task.sourceFile, task.uncoveredLines, fix.testFile);
+  if (verdict.review.verdict === "reject") verdict.reasons.push(`AI reviewer rejected: ${verdict.review.summary}`);
+}
+
+/** Saves the verdict (crash-safe) and logs a one-line summary. */
+function finish(verdict: Verdict): Verdict {
+  writeJsonAtomic(verdictFile(verdict.taskId), verdict);
+  if (verdict.accepted) {
+    const caught = `${verdict.mutation?.killed ?? 0}/${verdict.mutation?.tested ?? 0}`;
+    log("skeptic", `ACCEPTED ${verdict.taskId}: +${verdict.newlyCoveredLines.length} lines covered, ${caught} planted bugs caught`);
+  } else {
+    log("skeptic", `REJECTED ${verdict.taskId}: ${verdict.reasons.join("; ")}`);
+  }
+  for (const item of verdict.review?.suspiciousExpectations ?? []) {
+    log("skeptic", `  suspicious: ${item.test}: ${item.reason}`);
+  }
+  return verdict;
+}

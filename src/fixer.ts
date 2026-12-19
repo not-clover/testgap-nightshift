@@ -2,7 +2,7 @@
 import { basename } from "node:path";
 import { config } from "./config.js";
 import { changedFiles, git } from "./git.js";
-import { log } from "./log.js";
+import { log, startHeartbeat } from "./log.js";
 import { runTirion, type TirionResult } from "./tirion.js";
 
 const TIRION_TIMEOUT_SECONDS = 900; // 15 minutes per task
@@ -66,8 +66,13 @@ export async function runFixer(task: TestTask): Promise<FixResult> {
   git("checkout", "-B", branch); // -B: create the branch, or reset it if it exists (safe to re-run)
 
   log("fixer", `Calling Tirion on branch ${branch} (limit ${TIRION_TIMEOUT_SECONDS}s)`);
-  const tirion = await runTirion(buildPrompt(task, testFile), config.targetRepo, TIRION_TIMEOUT_SECONDS);
-  log("fixer", `Tirion finished: ${tirion.status} (exit ${tirion.exitCode}, ~$${tirion.estimatedUsd.toFixed(4)})`);
+  const stopHeartbeat = startHeartbeat("fixer", task.id);
+  let tirion: TirionResult;
+  try {
+    tirion = await runTirion(buildPrompt(task, testFile), config.targetRepo, TIRION_TIMEOUT_SECONDS);
+  } finally {
+    stopHeartbeat(); // "finally" runs even if Tirion throws, so the heartbeat never keeps ticking forever
+  }  log("fixer", `Tirion finished: ${tirion.status} (exit ${tirion.exitCode}, ~$${tirion.estimatedUsd.toFixed(4)})`);
 
   // Keep only changes inside tests/. Everything else is reported, then thrown away.
   const changes = changedFiles();

@@ -17,3 +17,17 @@ export function log(agent: string, message: string): void {
   // If the plug is pulled a moment later, this line is already safely on disk.
   appendFileSync(logFile, line + "\n", "utf8");
 }
+
+/**
+ * Logs "still working" every minute until the returned stop() function is called.
+ * Long jobs (Tirion, the test suite) would otherwise leave silent gaps in the run log,
+ * and a 15-minute gap looks exactly like a crash to anyone reading it.
+ */
+export function startHeartbeat(agent: string, what: string, everyMs = 60_000): () => void {
+  const startedAt = Date.now();
+  const timer = setInterval(() => {
+    const minutes = Math.round((Date.now() - startedAt) / 60_000);
+    log(agent, `still working on ${what} (${minutes}m elapsed)`);
+  }, everyMs);
+  return () => clearInterval(timer);
+}
