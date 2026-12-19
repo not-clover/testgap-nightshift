@@ -37,6 +37,23 @@ def parse_lines(text):
             lines.add(int(part))
     return lines
 
+def describe_swap(line, op):
+    """Text for the report, e.g. 'line 556: Eq -> NotEq'."""
+    return f"line {line}: {type(op).__name__} -> {SWAPS[type(op)].__name__}"
+
+
+def candidates_for(number, node, line):
+    """Every bug that can be planted in ONE node of the code tree (often none)."""
+    if isinstance(node, ast.Compare):
+        return [(number, position, describe_swap(line, op)) for position, op in enumerate(node.ops) if type(op) in SWAPS]
+    if isinstance(node, (ast.BinOp, ast.BoolOp)) and type(node.op) in SWAPS:
+        return [(number, 0, describe_swap(line, node.op))]
+    if isinstance(node, ast.Constant) and isinstance(node.value, bool):
+        return [(number, 0, f"line {line}: {node.value} -> {not node.value}")]
+    if isinstance(node, ast.Return) and node.value is not None:
+        return [(number, 0, f"line {line}: return value -> None")]
+    return []
+
 
 def find_candidates(tree, lines):
     """Every place on the chosen lines where one small bug can be planted.
@@ -47,20 +64,9 @@ def find_candidates(tree, lines):
     found = []
     for number, node in enumerate(ast.walk(tree)):
         line = getattr(node, "lineno", None)
-        if line not in lines:
-            continue
-        if isinstance(node, ast.Compare):
-            for position, op in enumerate(node.ops):
-                if type(op) in SWAPS:
-                    found.append((number, position, f"line {line}: {type(op).__name__} -> {SWAPS[type(op)].__name__}"))
-        elif isinstance(node, (ast.BinOp, ast.BoolOp)) and type(node.op) in SWAPS:
-            found.append((number, 0, f"line {line}: {type(node.op).__name__} -> {SWAPS[type(node.op)].__name__}"))
-        elif isinstance(node, ast.Constant) and isinstance(node.value, bool):
-            found.append((number, 0, f"line {line}: {node.value} -> {not node.value}"))
-        elif isinstance(node, ast.Return) and node.value is not None:
-            found.append((number, 0, f"line {line}: return value -> None"))
+        if line in lines:
+            found.extend(candidates_for(number, node, line))
     return found
-
 
 def make_mutant(source, number, position):
     """A copy of the source code with exactly one bug planted."""
@@ -104,6 +110,20 @@ def tests_fail(test_file, timeout):
         return True  # a bug that makes the tests hang is also a bug they noticed
     return result.returncode != 0
 
+def safe_path(raw, required_folder):
+    """Turn a command-line path into a safe absolute path, or stop.
+
+    The path must point to an existing .py file INSIDE the repo's `required_folder` (src or tests).
+    This blocks path traversal (e.g. "../../elsewhere.py") and anything that pytest could mistake
+    for an option (e.g. "-p something"), because only a resolved absolute path is ever used.
+    """
+    root = Path.cwd().resolve()
+    path = (root / raw).resolve()
+    if not path.is_relative_to(root / required_folder):
+        sys.exit(f"Refusing {raw!r}: it is not inside {required_folder}/")
+    if path.suffix != ".py" or not path.is_file():
+        sys.exit(f"Refusing {raw!r}: not an existing .py file")
+    return path
 
 def main():
     parser = argparse.ArgumentParser()
@@ -114,7 +134,8 @@ def main():
     parser.add_argument("--timeout", type=int, default=60)
     args = parser.parse_args()
 
-    path = Path(args.source)
+    path = safe_path(args.source, "src")
+    test_path = str(safe_path(args.test, "tests"))
     with open(path, encoding="utf-8", newline="") as handle:  # newline="" keeps the file's exact line endings
         original = handle.read()
 
@@ -126,7 +147,7 @@ def main():
             with open(path, "w", encoding="utf-8", newline="") as handle:
                 handle.write(make_mutant(original, number, position))
             clear_bytecode(path)
-            if tests_fail(args.test, args.timeout):
+            if tests_fail(test_path, args.timeout):
                 killed += 1
             else:
                 survived.append(description)
