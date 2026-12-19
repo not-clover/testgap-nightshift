@@ -4,17 +4,22 @@ import {
   countPassingRuns, filesChangedOnBranch, getBaseline, measureCoverage, newlyCoveredLines, runMutationCheck,
   type CoverageSnapshot, type MutationResult,
 } from "./checks.js";
-import type { FixResult, TestTask } from "./fixer.js";
+import { kindOf, type FixResult, type TestTask } from "./fixer.js";
 import { git } from "./git.js";
 import { log, startHeartbeat } from "./log.js";
 import { reviewTests, type Review } from "./reviewer.js";
-import { writeJsonAtomic } from "./state.js";
+import { statePath, writeJsonAtomic } from "./state.js";
 
-const MIN_MUTATION_SCORE = 0.6; // the tests must catch at least 60% of planted bugs
-const MIN_REVIEW_SCORE_WITHOUT_MUTANTS = 4; // when no bug can be planted, the AI reviewer must be convinced instead
+export const MIN_MUTATION_SCORE = 0.6;            // the tests must catch at least 60% of planted bugs
+export const MIN_REVIEW_SCORE_WITHOUT_MUTANTS = 4; // when no bug can be planted, the AI reviewer must be convinced instead
 
 /** The only parts of a Fixer result the Skeptic needs. */
 export type FixOutcome = Pick<FixResult, "branch" | "testFile" | "committed">;
+
+export interface SkepticOptions {
+  /** False when tonight's reviewer eval scored too low: then the AI review alone can't ship a test. */
+  trustReviewerAlone?: boolean;
+}
 
 export interface Verdict {
   taskId: string;
@@ -32,9 +37,9 @@ export interface Verdict {
   checkedAt: string;
 }
 
-export const verdictFile = (taskId: string) => `.omega/verdicts/${taskId}.json`;
+export const verdictFile = (taskId: string) => statePath("verdicts", `${taskId}.json`);
 
-export async function runSkeptic(task: TestTask, fix: FixOutcome): Promise<Verdict> {
+export async function runSkeptic(task: TestTask, fix: FixOutcome, options: SkepticOptions = {}): Promise<Verdict> {
   const verdict: Verdict = {
     taskId: task.id, branch: fix.branch, accepted: false, reasons: [], outOfScope: [], stableRuns: 0,
     suiteResult: "", coverageBefore: 0, coverageAfter: 0, newlyCoveredLines: [], mutation: null, review: null,
@@ -42,14 +47,13 @@ export async function runSkeptic(task: TestTask, fix: FixOutcome): Promise<Verdi
   };
 
   if (!fix.committed) {
-    verdict.reasons.push("the Fixer produced no test file");
+    verdict.reasons.push("the Fixer produced no test changes");
     return finish(verdict);
   }
 
   const baseline = await getBaseline();
   verdict.coverageBefore = baseline.totalPercent;
 
-  // CHECK 1: scope
   verdict.outOfScope = filesChangedOnBranch(fix.branch).filter((file) => !file.startsWith("tests/"));
   if (verdict.outOfScope.length > 0) verdict.reasons.push(`changed files outside tests/: ${verdict.outOfScope.join(", ")}`);
 
@@ -59,17 +63,17 @@ export async function runSkeptic(task: TestTask, fix: FixOutcome): Promise<Verdi
   try {
     await checkFacts(task, fix, baseline, verdict);
     // Only spend time (mutation) and money (AI) once the facts already pass.
-    if (verdict.reasons.length === 0) await checkQuality(task, fix, verdict);
+    if (verdict.reasons.length === 0) await checkQuality(task, fix, verdict, options);
   } finally {
     stopHeartbeat();
-    git("checkout", "--force", config.baseBranch); // always leave TextBlob clean on dev
+    git("checkout", "--force", config.baseBranch);
   }
 
   verdict.accepted = verdict.reasons.length === 0;
   return finish(verdict);
 }
 
-/** CHECKS 2-4: stable, whole suite passes, real coverage gain. */
+/** Stable, whole suite passes, and (for coverage work) a real coverage gain. */
 async function checkFacts(task: TestTask, fix: FixOutcome, baseline: CoverageSnapshot, verdict: Verdict): Promise<void> {
   verdict.stableRuns = await countPassingRuns(fix.testFile);
   if (verdict.stableRuns < 3) verdict.reasons.push(`new tests passed only ${verdict.stableRuns}/3 runs`);
@@ -80,27 +84,35 @@ async function checkFacts(task: TestTask, fix: FixOutcome, baseline: CoverageSna
   if (!after.testsPassed) verdict.reasons.push(`whole test suite failed: ${after.resultLine}`);
 
   verdict.newlyCoveredLines = newlyCoveredLines(baseline, after, task.sourceFile);
-  if (verdict.newlyCoveredLines.length === 0) verdict.reasons.push(`no untested line in ${task.sourceFile} is covered now`);
+  // Mutant tasks target lines that are already covered, so they can't add coverage; they must kill bugs instead.
+  if (kindOf(task) !== "mutant" && verdict.newlyCoveredLines.length === 0) {
+    verdict.reasons.push(`no untested line in ${task.sourceFile} is covered now`);
+  }
 }
 
-/** CHECKS 5-6: planted bugs caught, and the AI reviewer's opinion. */
-async function checkQuality(task: TestTask, fix: FixOutcome, verdict: Verdict): Promise<void> {
-  verdict.mutation = await runMutationCheck(task.sourceFile, task.uncoveredLines, fix.testFile);
+/** Planted bugs caught, and the AI reviewer's opinion. */
+async function checkQuality(task: TestTask, fix: FixOutcome, verdict: Verdict, options: SkepticOptions): Promise<void> {
+  const isMutantTask = kindOf(task) === "mutant";
+  // A mutant task must catch exactly the bugs the existing tests missed; other tasks get fresh bugs planted in their lines.
+  verdict.mutation = isMutantTask
+    ? await runMutationCheck(task.sourceFile, task.uncoveredLines, fix.testFile, { ids: (task.survivors ?? []).map((survivor) => survivor.id) })
+    : await runMutationCheck(task.sourceFile, task.uncoveredLines, fix.testFile);
   const { killed, tested } = verdict.mutation;
   if (tested > 0 && killed / tested < MIN_MUTATION_SCORE) {
     verdict.reasons.push(`tests caught only ${killed}/${tested} planted bugs (need ${MIN_MUTATION_SCORE * 100}%)`);
   }
+  if (isMutantTask && tested === 0) verdict.reasons.push("the targeted planted bugs could not be planted again");
 
-  verdict.review = await reviewTests(task.sourceFile, task.uncoveredLines, fix.testFile, {
-    stableRuns: verdict.stableRuns,
-    killed,
-    tested,
-  });
+  verdict.review = await reviewTests(task.sourceFile, task.uncoveredLines, fix.testFile, { stableRuns: verdict.stableRuns, killed, tested });
   if (verdict.review.verdict === "reject") verdict.reasons.push(`AI reviewer rejected: ${verdict.review.summary}`);
-  if (tested === 0 && verdict.review.score < MIN_REVIEW_SCORE_WITHOUT_MUTANTS) {
-    verdict.reasons.push(
-      `no bug could be planted in these lines, and the AI reviewer scored the tests only ${verdict.review.score}/5 (need ${MIN_REVIEW_SCORE_WITHOUT_MUTANTS} when mutation testing is impossible)`,
-    );
+  if (tested === 0 && !isMutantTask) {
+    if (options.trustReviewerAlone === false) {
+      verdict.reasons.push("no bug could be planted in these lines, and tonight's reviewer eval scored too low to trust the AI review alone");
+    } else if (verdict.review.score < MIN_REVIEW_SCORE_WITHOUT_MUTANTS) {
+      verdict.reasons.push(
+        `no bug could be planted in these lines, and the AI reviewer scored the tests only ${verdict.review.score}/5 (need ${MIN_REVIEW_SCORE_WITHOUT_MUTANTS} when mutation testing is impossible)`,
+      );
+    }
   }
 }
 
@@ -118,8 +130,6 @@ function finish(verdict: Verdict): Verdict {
   } else {
     log("skeptic", `REJECTED ${verdict.taskId}: ${verdict.reasons.join("; ")}`);
   }
-  for (const item of verdict.review?.suspiciousExpectations ?? []) {
-    log("skeptic", `  suspicious: ${item.test}: ${item.reason}`);
-  }
+  for (const item of verdict.review?.suspiciousExpectations ?? []) log("skeptic", `  suspicious: ${item.test}: ${item.reason}`);
   return verdict;
 }

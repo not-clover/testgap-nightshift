@@ -10,8 +10,10 @@ node_modules/
 # Working copies of the target repo the agents clone into
 workspace/
 
-# Build output and Python leftovers
+# Build output, coverage reports and Python leftovers
 dist/
+coverage/
+.coverage
 __pycache__/
 .venv/
 

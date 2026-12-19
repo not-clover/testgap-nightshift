@@ -2,15 +2,15 @@
   "name": "testgap-nightshift",
   "version": "1.0.0",
   "description": "A team of AI agents that works overnight to close the riskiest test-coverage gaps in a Python repo. SonarQube Cloud finds the gaps, Omega runs the agent team, and Tirion writes the tests. Mutation testing checks that every test actually catches bugs.",
-  "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "hello": "tsx src/hello.ts",
+    "test": "node --import tsx --import ./test/setup.ts --test test/*.test.ts",
+    "test:coverage": "node -e \"require('fs').mkdirSync('coverage',{recursive:true})\" && node --import tsx --import ./test/setup.ts --test --experimental-test-coverage --test-coverage-include=src/** --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info test/*.test.ts",
+    "test:py": "python -m pytest scripts -q",
     "typecheck": "tsc --noEmit",
+    "hello": "tsx src/hello.ts",
     "scout": "tsx src/scout-cli.ts",
-    "fixer": "tsx src/fixer-cli.ts",
-    "checks": "tsx src/checks-cli.ts",
-    "skeptic": "tsx src/skeptic-cli.ts",
+    "sonar-check": "tsx src/sonar-check.ts",
+    "eval-reviewer": "tsx src/reviewer-eval-cli.ts",
     "night": "tsx src/night-cli.ts"
   },
   "repository": {

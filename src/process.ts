@@ -6,7 +6,7 @@ import { config } from "./config.js";
 export interface CommandResult {
   exitCode: number;   // 0 usually means success; for pytest, 0 = all tests passed
   output: string;     // everything the program printed (the last 200,000 characters)
-  timedOut: boolean;  // true if we had to stop it
+  timedOut: boolean;
   durationMs: number;
 }
 
@@ -16,12 +16,13 @@ export function runCommand(command: string, args: string[], cwd: string, timeout
     const child = spawn(command, args, { cwd, windowsHide: true });
 
     let output = "";
-    const append = (chunk: Buffer) => {
-      output += chunk.toString();
-      if (output.length > 200_000) output = output.slice(-200_000); // keep memory bounded on chatty programs
+    const append = (chunk: string) => {
+      output += chunk;
+      if (output.length > 200_000) output = output.slice(-200_000);
     };
-    child.stdout.on("data", append);
-    child.stderr.on("data", append);
+    // Decode as UTF-8 per stream, so a character split across two chunks is not garbled.
+    child.stdout.setEncoding("utf8").on("data", append);
+    child.stderr.setEncoding("utf8").on("data", append);
 
     let timedOut = false;
     const timer = setTimeout(() => {
@@ -40,9 +41,9 @@ export function runCommand(command: string, args: string[], cwd: string, timeout
   });
 }
 
-/** Runs TextBlob's own Python (from its .venv) inside the TextBlob folder. */
+/** Runs the target repo's own Python (from its virtual environment) inside the target repo. */
 export function runPython(args: string[], timeoutMs: number): Promise<CommandResult> {
-  // A full path (not just "python") means Windows never searches PATH, so Sonar's S4036 doesn't apply here.
+  // A full path (not just "python") means the OS never searches PATH (Sonar S4036).
   const python = join(config.targetRepo, config.targetPython);
   return runCommand(python, args, config.targetRepo, timeoutMs);
 }
