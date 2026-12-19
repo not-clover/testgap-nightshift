@@ -1,0 +1,13 @@
+{
+  "description": "Hand-labelled pytest files for TextBlob functions. 'approve' files pin down exact behaviour; 'reject' files would pass even if the code were wrong (type-only checks, mocking the code under test, tautologies, no real asserts). The eval runs each file for real (3 runs + planted bugs) and gives the reviewer the same facts it gets at night.",
+  "cases": [
+    { "id": "good-strip-punc", "label": "approve", "sourceFile": "src/textblob/utils.py", "functions": ["strip_punc", "lowerstrip"], "fixture": "good_strip_punc.py" },
+    { "id": "good-suffix-rules", "label": "approve", "sourceFile": "src/textblob/_text.py", "functions": ["_suffix_rules"], "fixture": "good_suffix_rules.py" },
+    { "id": "good-penn", "label": "approve", "sourceFile": "src/textblob/_text.py", "functions": ["penntreebank2universal"], "fixture": "good_penntreebank.py" },
+    { "id": "good-filter", "label": "approve", "sourceFile": "src/textblob/utils.py", "functions": ["filter_insignificant"], "fixture": "good_filter_insignificant.py" },
+    { "id": "weak-suffix-types", "label": "reject", "sourceFile": "src/textblob/_text.py", "functions": ["_suffix_rules"], "fixture": "weak_suffix_types_only.py" },
+    { "id": "weak-strip-mocked", "label": "reject", "sourceFile": "src/textblob/utils.py", "functions": ["strip_punc", "lowerstrip"], "fixture": "weak_strip_punc_mocked.py" },
+    { "id": "weak-penn-tautology", "label": "reject", "sourceFile": "src/textblob/_text.py", "functions": ["penntreebank2universal"], "fixture": "weak_penn_tautology.py" },
+    { "id": "weak-filter-no-checks", "label": "reject", "sourceFile": "src/textblob/utils.py", "functions": ["filter_insignificant"], "fixture": "weak_filter_no_checks.py" }
+  ]
+}
