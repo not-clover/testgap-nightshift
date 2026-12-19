@@ -37,7 +37,7 @@ function countLogLines(text: string, sinceIso: string): number {
 
 function saveReport(path: string, lines: string[]): void {
   mkdirSync("reports", { recursive: true });
-  writeFileSync(path, lines.join("\n"), "utf8");
+  writeFileSync(path, lines.join("\n") + "\n", "utf8");
 }
 
 /** "258 passed, 1 skipped in 36.3s" -> 258. Finds the word "passed" and reads the number before it. */
