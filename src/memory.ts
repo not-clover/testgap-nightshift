@@ -22,3 +22,10 @@ export async function recallLessons(sourceFile: string, limit = 5): Promise<stri
   const otherFiles = lessons.filter((record) => !record.tags.includes(sourceFile));
   return [...sameFile, ...otherFiles].slice(0, limit).map((record) => record.content);
 }
+
+/** Lessons saved since a moment in time, e.g. tonight's, for the Morning Report. */
+export async function lessonsSince(isoTime: string): Promise<string[]> {
+  return (await store.list("global"))
+    .filter((record) => record.tags.includes("lesson") && record.createdAt >= isoTime)
+    .map((record) => record.content);
+}

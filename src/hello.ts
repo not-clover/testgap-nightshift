@@ -1,4 +1,4 @@
-// Smoke test: proves Omega can reach Gemini with your key.
+// Smoke test: proves Omega can reach the model (Bedrock) with your AWS credentials.
 // If this prints a sentence, the whole AI pipeline works.
 import { runAgent } from "@future-agi/omega-core";
 import { config } from "./config.js"; // ".js" even though the file is .ts: that's how modern Node imports work

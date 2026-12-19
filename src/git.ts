@@ -18,3 +18,8 @@ export function changedFiles(): string[] {
     .filter((line) => line.length > 0)
     .map((line) => line.slice(3).trim()); // each line looks like "?? tests/test_x.py"; drop the 3-char status
 }
+
+/** Runs a GitHub CLI command inside the target repo (used to open the morning pull request). */
+export function gh(...args: string[]): string {
+  return execFileSync("gh", args, { cwd: config.targetRepo, encoding: "utf8" }).trim();
+}

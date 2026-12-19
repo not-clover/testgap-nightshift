@@ -15,6 +15,7 @@ import { runFixer, type FixResult, type TestTask } from "./fixer.js";
 import { log } from "./log.js";
 import { recallLessons, rememberLesson } from "./memory.js";
 import { planTasks } from "./planner.js";
+import { writeMorningReport } from "./reporter.js";
 import { sleep } from "./retry.js";
 import { runScout, type ScoutReport } from "./scout.js";
 import { runSkeptic, type Verdict } from "./skeptic.js";
@@ -135,6 +136,7 @@ async function runTask(task: TestTask, epochId: string): Promise<TaskOutcome> {
   if (!receipt) return { task, fix: null, verdict: null, error: "failed earlier tonight" };
   const resultOf = (stepId: string) => receipt.steps.find((step) => step.stepId === stepId)?.result;
   const failedStep = receipt.steps.find((step) => step.status === "failed");
+  if (failedStep) log("night", `${task.id}: step ${failedStep.stepId} FAILED: ${failedStep.error ?? "unknown error"}`);
   return {
     task,
     fix: fromJson<FixResult | null>(resultOf("fix") ?? null),
@@ -198,6 +200,13 @@ export async function runNight(): Promise<TaskOutcome[]> {
   const accepted = outcomes.filter((outcome) => outcome.verdict?.accepted).length;
   log("night", `Work done: ${accepted} accepted, ${outcomes.length - accepted} not accepted, ~$${spentUsd(outcomes).toFixed(2)} spent`);
   writeJsonAtomic(".omega/outcomes.json", outcomes);
+
+  // The Morning Report and the pull request, as one more durable step (a restart won't open a second PR).
+  const report = await runDurable("report", night.nightId, [
+    { stepId: "report", stepKind: "activity", handler: async () => ({ result: toJson(await writeMorningReport(night, outcomes, tasks.length)) }) },
+  ]);
+  const reportStep = report?.steps.find((step) => step.stepId === "report");
+  if (reportStep?.status === "failed") log("night", `Morning Report FAILED: ${reportStep.error ?? "unknown error"}`);
 
   await idleUntil(stopAt);
   writeJsonAtomic(NIGHT_FILE, { ...night, finished: true });

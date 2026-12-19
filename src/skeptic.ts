@@ -6,7 +6,7 @@ import {
 } from "./checks.js";
 import type { FixResult, TestTask } from "./fixer.js";
 import { git } from "./git.js";
-import { log } from "./log.js";
+import { log, startHeartbeat } from "./log.js";
 import { reviewTests, type Review } from "./reviewer.js";
 import { writeJsonAtomic } from "./state.js";
 
@@ -54,11 +54,13 @@ export async function runSkeptic(task: TestTask, fix: FixOutcome): Promise<Verdi
 
   log("skeptic", `Checking ${fix.branch}`);
   git("checkout", "--force", fix.branch);
+  const stopHeartbeat = startHeartbeat("skeptic", task.id);
   try {
     await checkFacts(task, fix, baseline, verdict);
     // Only spend time (mutation) and money (AI) once the facts already pass.
     if (verdict.reasons.length === 0) await checkQuality(task, fix, verdict);
   } finally {
+    stopHeartbeat();
     git("checkout", "--force", config.baseBranch); // always leave TextBlob clean on dev
   }
 
