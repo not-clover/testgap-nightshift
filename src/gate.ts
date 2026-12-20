@@ -3,6 +3,7 @@
 // (continuing the same Tirion session), the Skeptic checks the fix, and the pull request is updated and
 // analysed again. Every round is journaled, so a restart never opens a second PR or redoes a finished round.
 import { writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { getBaseline, measureCoverage, type CoverageSnapshot } from "./checks.js";
 import { config } from "./config.js";
 import { runDurable, stepResult, toJson } from "./durable.js";
@@ -58,7 +59,8 @@ export function buildNightBranch(nightId: string, shipped: Shipped[]): string {
 /** Pushes the branch to your fork and opens (or updates) its pull request. */
 function openOrUpdatePullRequest(branch: string, title: string, body: string): string {
   git("push", "--force", "origin", branch); // the branch belongs to the agents and is rebuilt each run
-  const bodyFile = statePath("pr-body.md");
+  // Absolute path: gh runs inside the target repo, so a relative path would point into the wrong folder.
+  const bodyFile = resolve(statePath("pr-body.md"));
   writeFileSync(bodyFile, body, "utf8");
   let existing = "";
   try {
@@ -75,7 +77,7 @@ function openOrUpdatePullRequest(branch: string, title: string, body: string): s
 
 /** Replaces the pull request's description (the Morning Report becomes the PR description). */
 export function updatePullRequestBody(prUrl: string, bodyFile: string): void {
-  gh("pr", "edit", prUrl, "--repo", config.repoSlug, "--body-file", bodyFile);
+  gh("pr", "edit", prUrl, "--repo", config.repoSlug, "--body-file", resolve(bodyFile));
 }
 
 async function publish(nightId: string, shipped: Shipped[]): Promise<PublishResult> {
