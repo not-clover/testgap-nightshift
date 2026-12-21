@@ -9,6 +9,7 @@ import { passedCount, type CoverageSnapshot } from "./checks.js";
 import { config } from "./config.js";
 import { writeDashboardPages, type DashboardModel, type DashboardPossibleBug } from "./dashboard.js";
 import { sendDiscordNotification } from "./discord.js";
+import { publishDashboard } from "./publish.js";
 import { kindOf, rootOf } from "./fixer.js";
 import { updatePullRequestBody, type GateRound } from "./gate.js";
 import { log } from "./log.js";
@@ -503,7 +504,8 @@ export async function writeMorningReport(input: ReportInput, options: ReportOpti
 
   const isLatest = night.nightId === (latestNightId() ?? night.nightId);
   const dashboardPages = writeDashboardPages(dashboardModelFor(data, lessons), reportPath, isLatest);
-  await sendDiscordNotification(night.nightId);
+  // Put the page online first (when PUBLISH_DASHBOARD=on), so the Discord link works the moment it arrives.
+  if (await publishDashboard(night.nightId)) await sendDiscordNotification(night.nightId);
 
   const prNote = prUrl ? `; pull request ${prUrl}` : "";
   log("reporter", `Morning Report written to ${reportPath}${prNote}; dashboard ${dashboardPages[0]}`);

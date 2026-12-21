@@ -249,3 +249,22 @@ describe("Discord", () => {
     assert.ok(logs.every((line) => !line.includes(secret)));
   });
 });
+
+describe("publishing the dashboard", () => {
+  it("builds the address of one night's page", async () => {
+    const { nightPageUrl } = await import("../src/publish.js");
+    assert.equal(nightPageUrl("https://me.github.io/repo/", "night-2026-12-20T2256"), "https://me.github.io/repo/nights/night-2026-12-20T2256.html");
+    assert.equal(nightPageUrl("https://me.github.io/repo", "night-<x>"), "https://me.github.io/repo/nights/night-_x_.html");
+  });
+
+  it("does nothing, and lets Discord post, when PUBLISH_DASHBOARD is not on", async () => {
+    const { publishDashboard } = await import("../src/publish.js");
+    const saved = process.env.PUBLISH_DASHBOARD;
+    delete process.env.PUBLISH_DASHBOARD;
+    try {
+      assert.equal(await publishDashboard("night-test"), true);
+    } finally {
+      if (saved !== undefined) process.env.PUBLISH_DASHBOARD = saved;
+    }
+  });
+});

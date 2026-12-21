@@ -15,3 +15,4 @@ process.env.NIGHTSHIFT_LOG = join(scratch, "test.log");
 process.env.OMEGA_TRACE_FILE = join(scratch, "traces.json");
 process.env.OMEGA_USD_PER_M_INPUT = "1";
 process.env.OMEGA_USD_PER_M_OUTPUT = "3";
+process.env.PUBLISH_DASHBOARD = "off"; // tests must never commit or push
