@@ -149,13 +149,14 @@ describe("dashboard HTML", () => {
     assert.ok(html.includes("a=1&amp;b=2"));
   });
 
-  it("is self-contained: no scripts, fonts or external stylesheets", () => {
+  it("is self-contained apart from Google Fonts: no scripts or other outside files", () => {
     const html = renderDashboard(model);
     assert.doesNotMatch(html, /<script/i);
 
-for (const [tag] of html.matchAll(/<link\b[^>]*>/gi)) {
-  assert.match(tag, /href="https:\/\/fonts\.(googleapis|gstatic)\.com[/"]/);
-}
+    // The only outside files allowed are Google Fonts (plus the inline moon icon); any other <link> fails.
+    for (const [tag] of html.matchAll(/<link\b[^>]*>/gi)) {
+      assert.match(tag, /href="(https:\/\/fonts\.(googleapis|gstatic)\.com[/"]|data:image\/svg\+xml)/);
+    }
     assert.doesNotMatch(html, /@import/i);
     assert.match(html, /<meta name="viewport"/);
   });

@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Night Shift · night-2026-12-20T2256</title>
+<meta name="description" content="80.1% → 98.7% coverage · 136 tests accepted · Sonar gate OK">
+<meta property="og:title" content="🌙 Night Shift report · night-2026-12-20T2256">
+<meta property="og:description" content="80.1% → 98.7% coverage · 136 tests accepted · 25 possible bugs need you · Sonar gate OK">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#ff4fd8">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@300;400;500;700&display=swap">
@@ -29,6 +35,7 @@
   body {
     margin: 0; min-height: 100vh; color: var(--text); font-family: var(--sans);
     background:
+      radial-gradient(60rem 22rem at 50% 115%, rgba(255, 225, 77, .14), transparent 70%),
       radial-gradient(40rem 25rem at 10% -5%, rgba(255, 79, 216, .18), transparent 70%),
       radial-gradient(35rem 25rem at 95% 10%, rgba(45, 226, 230, .12), transparent 70%),
       var(--bg);
@@ -79,11 +86,27 @@
 
   .gate .value { color: var(--lime); font-size: 3rem; font-weight: 700; text-shadow: 0 0 18px rgba(163, 230, 53, .5); }
 
-  /* needs a human */
-  .human .value { color: var(--yellow); font-size: 3rem; font-weight: 700; }
-  .human .bug { margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--line); font-size: .9rem; color: var(--muted); }
-  .bug-title { color: var(--text); font-weight: 500; overflow-wrap: anywhere; margin: .4rem 0; }
-  .bug-reason { margin: 0; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  /* morning to-do: real checkboxes; a ticked line gets struck through (pure CSS, nothing saved) */
+  .todo { list-style: none; padding: 0; margin: .8rem 0 0; }
+  .todo li { padding: .6rem 0; border-bottom: 1px dashed var(--line); font-size: .9rem; }
+  .todo li:last-child { border-bottom: none; }
+  .todo label { display: flex; align-items: center; gap: .6rem; cursor: pointer; color: var(--muted); }
+  .todo input { width: 1rem; height: 1rem; margin: 0; flex: none; accent-color: var(--lime); cursor: pointer; }
+  .todo input:checked + span { text-decoration: line-through; opacity: .45; }
+  .todo b { color: var(--yellow); font-size: 1.3rem; margin-right: .3rem; }
+  .todo a { color: var(--yellow); text-decoration: none; }
+
+  /* cards rise in one after another; off for people who turn off animations */
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .card { animation: rise .6s ease both; }
+  .card:nth-child(2) { animation-delay: .08s; }
+  .card:nth-child(3) { animation-delay: .16s; }
+  .card:nth-child(4) { animation-delay: .24s; }
+  .card:nth-child(5) { animation-delay: .32s; }
+  .card:nth-child(6) { animation-delay: .40s; }
+  .card:nth-child(7) { animation-delay: .48s; }
+  .card:nth-child(8) { animation-delay: .56s; }
+  @media (prefers-reduced-motion: reduce) { .card { animation: none; } }
 
   /* hour-by-hour chart */
   .chart { display: flex; align-items: flex-end; gap: .6rem; height: 12rem; margin-top: 1rem; }
@@ -148,7 +171,7 @@
 
 <section class="hero">
   <h1><span class="neon-pink">Good morning,</span><br><span class="neon-cyan">developer</span></h1>
-  <p>Here is an overview of the Night Shift. The night ran for 6.2 hours.</p>
+  <p>Here is an overview of last night.</p>
 </section>
 
 <main class="grid">
@@ -186,13 +209,13 @@
   </section>
 
   <section class="card human">
-    <div class="mono">Needs a human</div>
-    <div class="value">25</div>
-    <div class="mono">possible bugs</div>
-    <div class="bug">
-      <div class="mono">Bug of the night</div>
-      <p class="bug-title">test_encode_string_converts_non_string_input_to_text (bytes case)</p><p class="bug-reason">The bytes case expects an already-bytes value to become its printable string representation. That follows line 59, but is arguably surprising for an API documented as returning a byte string.</p>
-    </div>
+    <div class="mono">Your morning to-do</div>
+    <ul class="todo">
+      <li><label><input type="checkbox"><span><b>25</b> possible bugs to look at</span></label></li>
+      <li><label><input type="checkbox"><span><b>1</b> rejected task to check</span></label></li>
+      <li><label><input type="checkbox"><span><b>38</b> planted bugs still slip through</span></label></li>
+      <li><label><input type="checkbox"><span><a href="https://github.com/not-clover/TextBlob/pull/3">Review the pull request &rarr;</a></span></label></li>
+    </ul>
   </section>
 </main>
 
@@ -202,7 +225,7 @@
   <a class="btn" href="https://github.com/not-clover/testgap-nightshift/blob/main/reports/morning-night-2026-12-20T2256.md">Full report</a>
 </nav>
 
-<p class="mono footnote">38 planted bugs still slip through · 5 lessons saved to Omega memory · the rest is in the full report</p>
+<p class="mono footnote">5 lessons saved to Omega memory · the rest is in the full report</p>
 
 </div>
 </body>
