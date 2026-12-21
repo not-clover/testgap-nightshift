@@ -63,8 +63,8 @@ export async function recallLessons(sourceFile: string, limit = 5): Promise<stri
 }
 
 /** Lessons saved since a moment in time, e.g. tonight's, for the Morning Report. */
-export async function lessonsSince(isoTime: string): Promise<string[]> {
+export async function lessonsSince(isoTime: string, untilIso?: string): Promise<string[]> {
   return (await memory().list("global"))
-    .filter((record) => record.tags.includes("lesson") && record.createdAt >= isoTime)
+    .filter((record) => record.tags.includes("lesson") && record.createdAt >= isoTime && (!untilIso || record.createdAt <= untilIso))
     .map((record) => record.content);
 }

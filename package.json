@@ -11,7 +11,8 @@
     "scout": "tsx src/scout-cli.ts",
     "sonar-check": "tsx src/sonar-check.ts",
     "eval-reviewer": "tsx src/reviewer-eval-cli.ts",
-    "night": "tsx src/night-cli.ts"
+    "night": "tsx src/night-cli.ts",
+    "report": "tsx src/report-cli.ts"
   },
   "repository": {
     "type": "git",

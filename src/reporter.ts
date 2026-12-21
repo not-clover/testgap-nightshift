@@ -7,6 +7,8 @@ import { join, resolve } from "node:path";
 import { askText, omegaCallsSince, omegaSpendSince, type AgentDefinition } from "./agent.js";
 import { passedCount, type CoverageSnapshot } from "./checks.js";
 import { config } from "./config.js";
+import { writeDashboardPages, type DashboardModel, type DashboardPossibleBug } from "./dashboard.js";
+import { sendDiscordNotification } from "./discord.js";
 import { kindOf, rootOf } from "./fixer.js";
 import { updatePullRequestBody, type GateRound } from "./gate.js";
 import { log } from "./log.js";
@@ -16,12 +18,14 @@ import {
   coverageStats, finalRejections, hourlyTimeline, latestShippedPerRoot, sumMutations,
   type HuntResult, type Shipped, type TaskOutcome,
 } from "./outcomes.js";
+import { latestNightId } from "./report-data.js";
 import { mutationSummary, type Verdict } from "./skeptic.js";
 import { sonarPullRequestUrl, type SonarIssue } from "./sonar.js";
 
 export interface ReportResult {
   reportPath: string;
   prUrl: string | null;
+  dashboardPath?: string;
 }
 
 export interface ReportInput {
@@ -31,6 +35,15 @@ export interface ReportInput {
   hunts: HuntResult[];
   rounds: GateRound[];
   stopReason?: string;
+  /** Saved-data reports use the night's last saved timestamp instead of now. */
+  asOf?: string;
+}
+
+export interface ReportOptions {
+  /** False for the saved-data report: no AI summary call. */
+  aiSummary?: boolean;
+  /** False to leave the pull request description alone. */
+  updatePullRequest?: boolean;
 }
 
 /** A line Sonar already flagged that a new test now runs: the test pins down what the code does there today. */
@@ -38,6 +51,49 @@ export interface PinnedSonarIssue {
   issue: SonarIssue;
   taskId: string;
   testFile: string;
+}
+
+/** One Sonar issue, however many shipped tests pin it, listed once. */
+export interface PinnedBugGroup {
+  path: string;
+  line: number;
+  rule: string;
+  message: string;
+  pins: { testFile: string; taskIds: string[] }[];
+}
+
+export type PossibleBugItem =
+  | ({ kind: "sonar" } & PinnedBugGroup)
+  | { kind: "reviewer"; test: string; testFile: string; reason: string };
+
+/** Group pinned Sonar issues by file + line + rule, collecting every test file (and task) that pins each. */
+export function groupPinnedSonarIssues(pinned: PinnedSonarIssue[]): PinnedBugGroup[] {
+  const groups = new Map<string, PinnedBugGroup>();
+  for (const item of pinned) {
+    const { path, line, rule, message } = item.issue;
+    if (line === null) continue;
+    const key = `${path}\u0000${line}\u0000${rule}`;
+    let group = groups.get(key);
+    if (!group) {
+      group = { path, line, rule, message, pins: [] };
+      groups.set(key, group);
+    }
+    let pin = group.pins.find((candidate) => candidate.testFile === item.testFile);
+    if (!pin) {
+      pin = { testFile: item.testFile, taskIds: [] };
+      group.pins.push(pin);
+    }
+    if (!pin.taskIds.includes(item.taskId)) pin.taskIds.push(item.taskId);
+  }
+  return [...groups.values()];
+}
+
+/** The exact items in the report's "Possible bugs" section: grouped Sonar issues, then reviewer-flagged expectations. */
+export function possibleBugItems(pinned: PinnedSonarIssue[], suspicious: SuspiciousItem[]): PossibleBugItem[] {
+  return [
+    ...groupPinnedSonarIssues(pinned).map((group) => ({ kind: "sonar" as const, ...group })),
+    ...suspicious.map((item) => ({ kind: "reviewer" as const, test: item.test, testFile: item.testFile, reason: item.reason })),
+  ];
 }
 
 /** Estimated USD of every Tirion run among these outcomes. */
@@ -58,7 +114,7 @@ export function pinnedSonarIssues(shipped: Shipped[], issues: SonarIssue[]): Pin
 }
 
 /** Timestamps of log lines tonight that contain `text` (e.g. restarts). */
-function logTimesSince(text: string, sinceIso: string): string[] {
+function logTimesSince(text: string, sinceIso: string, untilIso?: string): string[] {
   let files: string[];
   try {
     files = readdirSync("logs").filter((file) => file.endsWith(".log"));
@@ -67,7 +123,7 @@ function logTimesSince(text: string, sinceIso: string): string[] {
   }
   return files
     .flatMap((file) => readFileSync(join("logs", file), "utf8").split("\n"))
-    .filter((line) => line.slice(0, 24) >= sinceIso && line.includes(text))
+    .filter((line) => line.slice(0, 24) >= sinceIso && (!untilIso || line.slice(0, 24) <= untilIso) && line.includes(text))
     .map((line) => line.slice(0, 24));
 }
 
@@ -113,7 +169,7 @@ function sonarSection(rounds: GateRound[]): string[] {
 }
 
 /** A shipped test's odd expected value, with where it came from. */
-interface SuspiciousItem {
+export interface SuspiciousItem {
   test: string;
   reason: string;
   taskId: string;
@@ -121,7 +177,7 @@ interface SuspiciousItem {
 }
 
 /** Everything the report sections read, worked out once. */
-interface ReportData {
+export interface ReportData {
   input: ReportInput;
   after: CoverageSnapshot;
   branch: string | null;
@@ -134,6 +190,7 @@ interface ReportData {
   omegaUsd: number;
   spent: number;
   hours: number;
+  asOf: string;
   restarts: string[];
   stoppedEarly: string | undefined; // the stop reason, unless the shift simply ran out of time
 }
@@ -146,8 +203,9 @@ function gatherReportData(input: ReportInput): ReportData {
   const { night, plan, outcomes, rounds, stopReason } = input;
   const finalRound = [...rounds].reverse().find((round) => round.publish.prUrl) ?? rounds.at(-1);
   const shipped = latestShippedPerRoot(outcomes).filter((outcome) => !finalRound || finalRound.publish.shippedTaskIds.includes(outcome.task.id));
+  const asOf = input.asOf ?? new Date().toISOString();
   const tirionUsd = tirionSpend(outcomes);
-  const omegaUsd = omegaSpendSince(night.startedAt);
+  const omegaUsd = omegaSpendSince(night.startedAt, asOf);
   return {
     input,
     after: finalRound?.publish.after ?? plan.baseline,
@@ -163,14 +221,15 @@ function gatherReportData(input: ReportInput): ReportData {
     tirionUsd,
     omegaUsd,
     spent: tirionUsd + omegaUsd,
-    hours: (Date.now() - Date.parse(night.startedAt)) / 3_600_000,
-    restarts: logTimesSince("Resuming night", night.startedAt),
+    hours: (Date.parse(asOf) - Date.parse(night.startedAt)) / 3_600_000,
+    asOf,
+    restarts: logTimesSince("Resuming night", night.startedAt, asOf),
     stoppedEarly: stopReason && stopReason !== "shift time was up" ? stopReason : undefined,
   };
 }
 
 /** The numbers the summary agent may use (and nothing else). */
-function summaryFacts(data: ReportData): object {
+export function summaryFacts(data: ReportData): object {
   const { plan, outcomes, hunts } = data.input;
   const stats = coverageStats(plan.tasks, outcomes);
   const huntTotals = sumMutations(hunts.map((hunt) => hunt.mutation));
@@ -185,7 +244,8 @@ function summaryFacts(data: ReportData): object {
     acceptedFirstTry: stats.acceptedFirstTry,
     acceptedOnRetry: stats.acceptedOnRetry,
     rejected: stats.rejected,
-    sonarFlaggedLinesNowPinnedByTests: data.pinned.length,
+    possibleBugsNeedingHuman: possibleBugItems(data.pinned, data.suspicious).length,
+    sonarFlaggedLinesNowPinnedByTests: groupPinnedSonarIssues(data.pinned).length,
     suspiciousExpectations: data.suspicious.length,
     plantedBugsMissedByExistingTests: huntTotals.tested - huntTotals.killed,
     sonarQualityGate: gate?.analysed ? gate.status : "not analysed",
@@ -210,17 +270,24 @@ function beforeAfterSection(data: ReportData): string[] {
   ];
 }
 
-function possibleBugsSection(data: ReportData): string[] {
+export function possibleBugsSection(data: ReportData): string[] {
   const { pinned, suspicious, branch } = data;
-  const items = [
-    ...pinned.map((item) => `🔍 \`${item.issue.path}\` line ${item.issue.line}: Sonar [${item.issue.rule}] *${item.issue.message}*. Now pinned by ${fileLink(branch, item.testFile)} (task \`${item.taskId}\`).`),
-    ...suspicious.map((item) => `🤔 **${item.test}** in ${fileLink(branch, item.testFile)}: ${item.reason}`),
-  ];
+  const items = possibleBugItems(pinned, suspicious).map((item) => {
+    if (item.kind === "reviewer") return `🤔 **${item.test}** in ${fileLink(branch, item.testFile)}: ${item.reason}`;
+    const pins = item.pins
+      .map((pin) => `${fileLink(branch, pin.testFile)} (task ${pin.taskIds.map((id) => `\`${id}\``).join(", ")})`)
+      .join(", ");
+    const message = item.message.trim();
+    const sentence = /[.!?]$/.test(message) ? message : `${message}.`;
+    return `🔍 \`${item.path}\` line ${item.line}: Sonar [${item.rule}] *${sentence}* Now pinned by ${pins}.`;
+  });
+  const count = items.length;
   return [
-    `## ⚠️ Possible bugs: needs a human (${items.length})`,
+    `## ⚠️ Possible bugs: needs a human (${count})`,
+    `${count} possible ${plural(count, "bug", "bugs")} ${count === 1 ? "needs" : "need"} a human.`,
     `Tests record what the code does **today**. Where Sonar already flagged a line, or the reviewer found an expected value odd, today's behaviour may be the bug.`,
     ``,
-    ...bulletsOr(items, "Nothing flagged."),
+    ...(items.length > 0 ? bulletsOr(items, "") : ["Nothing flagged."]),
     ``,
   ];
 }
@@ -258,36 +325,47 @@ function numbersSection(data: ReportData): string[] {
     `## 📊 The night in numbers`,
     `- **Coverage tasks:** ${stats.planned} planned · ${stats.acceptedFirstTry} accepted first try · ${stats.acceptedOnRetry} accepted on retry (same Tirion session, with the Skeptic's reasons) · ${stats.rejected} rejected · ${stats.failed} failed · ${stats.notReached} not reached`,
     `- **Mutant hunt (pass 3):** ${hunts.length} ${plural(hunts.length, "window", "windows")} of already-tested code · existing tests caught ${huntTotals.killed}/${huntTotals.tested} planted bugs (${percent(huntTotals.killed, huntTotals.tested)}) · ${mutantShipped.length} new test ${files} ${mutantsNowCaught} of the bugs they missed`,
-    `- **Cost:** ~$${data.spent.toFixed(2)} (Tirion $${data.tirionUsd.toFixed(2)} + ${omegaCallsSince(night.startedAt)} Omega agent calls $${data.omegaUsd.toFixed(2)}, at list prices; covered by AWS free-plan credits)${costPerLine}`,
-    `- **Ran:** ${data.hours.toFixed(1)} h unattended · ${data.restarts.length} restart(s) recovered from Omega's journal · ${logTimesSince("trying again in", night.startedAt).length} failed step(s) re-attempted · ${logTimesSince("[retry]", night.startedAt).length} transient error(s) retried`,
+    `- **Cost:** ~$${data.spent.toFixed(2)} (Tirion $${data.tirionUsd.toFixed(2)} + ${omegaCallsSince(night.startedAt, data.asOf)} Omega agent calls $${data.omegaUsd.toFixed(2)}, at list prices; covered by AWS free-plan credits)${costPerLine}`,
+    `- **Ran:** ${data.hours.toFixed(1)} h unattended · ${data.restarts.length} restart(s) recovered from Omega's journal · ${logTimesSince("trying again in", night.startedAt, data.asOf).length} failed step(s) re-attempted · ${logTimesSince("[retry]", night.startedAt, data.asOf).length} transient error(s) retried`,
     `- **Reviewer eval (Omega EvalRunner, start of night):** ${evalLineOf(plan.reviewerEval)}`,
     ...section(Boolean(data.stoppedEarly), () => [`- **Stopped early:** ${data.stoppedEarly}`]),
     ``,
   ];
 }
 
-function shippedSection(data: ReportData): string[] {
+export function shippedSection(data: ReportData): string[] {
   const row = (outcome: Shipped) => {
     const score = outcome.verdict.review ? `${outcome.verdict.review.score}/5` : "-";
     return `| \`${outcome.task.id}\` | ${kindOf(outcome.task)} | \`${outcome.task.sourceFile}\` | ${outcome.verdict.newlyCoveredLines.length} | ${mutationSummary(outcome.verdict.mutation)} | ${score} | ${fileLink(data.branch, outcome.fix.testFile)} |`;
   };
   return [
     `## ✅ Shipped (${data.shipped.length})`,
+    `<details>`,
+    `<summary>Show the ${data.shipped.length} shipped test ${plural(data.shipped.length, "file", "files")}</summary>`,
+    ``,
     `| Task | Kind | File | Lines newly covered | Planted bugs caught | Reviewer score | Test file |`,
     `|---|---|---|---|---|---|---|`,
     ...data.shipped.map(row),
+    ``,
+    `</details>`,
     ``,
   ];
 }
 
 /** Planted bugs that got past tonight's new tests, and past the existing suite (pass 3). */
+function plantedBugLists(data: ReportData): { missedByNewTests: string[]; weakSpots: string[] } {
+  return {
+    missedByNewTests: data.shipped.flatMap((outcome) => (outcome.verdict.mutation?.survived ?? []).map((bug) => `\`${outcome.task.sourceFile}\` ${bug}`)),
+    weakSpots: data.input.hunts.flatMap((hunt) =>
+      hunt.mutation && hunt.mutation.survived.length > 0
+        ? [`\`${hunt.sourceFile}\` lines ${hunt.lines}: caught ${hunt.mutation.killed}/${hunt.mutation.tested}; missed ${hunt.mutation.survived.join(", ")}`]
+        : [],
+    ),
+  };
+}
+
 function plantedBugSections(data: ReportData): string[] {
-  const missedByNewTests = data.shipped.flatMap((outcome) => (outcome.verdict.mutation?.survived ?? []).map((bug) => `\`${outcome.task.sourceFile}\` ${bug}`));
-  const weakSpots = data.input.hunts.flatMap((hunt) =>
-    hunt.mutation && hunt.mutation.survived.length > 0
-      ? [`\`${hunt.sourceFile}\` lines ${hunt.lines}: caught ${hunt.mutation.killed}/${hunt.mutation.tested}; missed ${hunt.mutation.survived.join(", ")}`]
-      : [],
-  );
+  const { missedByNewTests, weakSpots } = plantedBugLists(data);
   return [
     ...section(missedByNewTests.length > 0, () => [
       `## 🧬 Planted bugs tonight's tests still miss (${missedByNewTests.length})`,
@@ -316,25 +394,79 @@ function rejectedSection(data: ReportData): string[] {
   ];
 }
 
-function timelineSection(data: ReportData): string[] {
+function timelineFor(data: ReportData) {
   const { night, outcomes, hunts } = data.input;
   const verdicts = outcomes.map((outcome) => outcome.verdict).filter((verdict): verdict is Verdict => Boolean(verdict));
-  const timeline = hourlyTimeline(night.startedAt, verdicts, hunts, data.restarts, Math.max(data.hours, config.nightHours));
+  return hourlyTimeline(night.startedAt, verdicts, hunts, data.restarts, Math.max(data.hours, config.nightHours));
+}
+
+function timelineSection(data: ReportData): string[] {
   return [
     `## 🕐 Hour by hour`,
     `| Hour | Accepted | Rejected | Mutant hunts | Restarts |`,
     `|---|---|---|---|---|`,
-    ...timeline.map((row) => `| ${row.hour + 1} | ${row.accepted} | ${row.rejected} | ${row.hunts} | ${row.restarts} |`),
+    ...timelineFor(data).map((row) => `| ${row.hour + 1} | ${row.accepted} | ${row.rejected} | ${row.hunts} | ${row.restarts} |`),
     ``,
   ];
 }
 
-export async function writeMorningReport(input: ReportInput): Promise<ReportResult> {
+/** A plain summary for the saved-data report, which must not call the AI summary agent. */
+export function savedSummary(data: ReportData): string {
+  const { plan, outcomes } = data.input;
+  const stats = coverageStats(plan.tasks, outcomes);
+  const count = possibleBugItems(data.pinned, data.suspicious).length;
+  return `Coverage went from ${plan.baseline.totalPercent}% to ${data.after.totalPercent}%. ${stats.acceptedFirstTry + stats.acceptedOnRetry} tasks were accepted and ${stats.rejected} rejected; ${count} possible ${plural(count, "bug", "bugs")} ${count === 1 ? "needs" : "need"} a human.`;
+}
+
+/** The saved-data view of the night, shared by the HTML dashboard and the Markdown report. */
+function dashboardModelFor(data: ReportData, lessons: string[]): Omit<DashboardModel, "reportHref"> {
+  const { plan, outcomes } = data.input;
+  const stats = coverageStats(plan.tasks, outcomes);
+  const gate = data.finalRound?.gate;
+  const { missedByNewTests, weakSpots } = plantedBugLists(data);
+  const possibleBugs: DashboardPossibleBug[] = possibleBugItems(data.pinned, data.suspicious).map((item) =>
+    item.kind === "sonar"
+      ? { kind: "sonar", path: item.path, line: item.line, rule: item.rule, message: item.message, pins: item.pins }
+      : { kind: "reviewer", test: item.test, testFile: item.testFile, reason: item.reason },
+  );
+  return {
+    nightId: data.input.night.nightId,
+    coverageBefore: plan.baseline.totalPercent,
+    coverageAfter: data.after.totalPercent,
+    testsBefore: passedCount(plan.baseline.resultLine),
+    testsAfter: passedCount(data.after.resultLine),
+    accepted: stats.acceptedFirstTry + stats.acceptedOnRetry,
+    rejected: stats.rejected,
+    sonarGate: gate?.analysed ? gate.status : "not analysed",
+    hours: data.hours.toFixed(1),
+    cost: data.spent.toFixed(2),
+    bugOfTheNight: data.suspicious[0]
+      ? { test: data.suspicious[0].test, testFile: data.suspicious[0].testFile, reason: data.suspicious[0].reason }
+      : null,
+    possibleBugs,
+    timeline: timelineFor(data),
+    rejectedTasks: [
+      ...finalRejections(outcomes).map((outcome) => ({
+        task: rootOf(outcome.task),
+        reason: outcome.verdict?.reasons.join("; ") ?? "",
+      })),
+      ...outcomes
+        .filter((outcome) => outcome.error && !outcome.verdict)
+        .map((outcome) => ({ task: rootOf(outcome.task), reason: outcome.error ?? "failed" })),
+    ],
+    plantedBugsMissed: [...missedByNewTests, ...weakSpots].map((item) => item.replaceAll("`", "")),
+    lessons,
+    prUrl: data.prUrl,
+    sonarUrl: data.finalRound?.publish.prNumber ? sonarPullRequestUrl(data.finalRound.publish.prNumber) : null,
+  };
+}
+
+export async function writeMorningReport(input: ReportInput, options: ReportOptions = {}): Promise<ReportResult> {
   const data = gatherReportData(input);
   const { night, rounds } = input;
   const { prUrl } = data;
-  const summary = await writeSummary(summaryFacts(data));
-  const lessons = await lessonsSince(night.startedAt);
+  const summary = options.aiSummary === false ? savedSummary(data) : await writeSummary(summaryFacts(data));
+  const lessons = await lessonsSince(night.startedAt, data.asOf);
 
   const lines = [
     `# 🌙 Night Shift report: ${night.nightId.replace("night-", "")}`,
@@ -361,14 +493,19 @@ export async function writeMorningReport(input: ReportInput): Promise<ReportResu
   mkdirSync("reports", { recursive: true });
   const reportPath = resolve(`reports/morning-${night.nightId}.md`);
   writeFileSync(reportPath, `${lines.join("\n")}\n`, "utf8");
-  if (prUrl) {
+  if (prUrl && options.updatePullRequest !== false) {
     try {
       updatePullRequestBody(prUrl, reportPath);
     } catch (error) {
       log("reporter", `Could not update the pull request description (${(error as Error).message})`);
     }
   }
+
+  const isLatest = night.nightId === (latestNightId() ?? night.nightId);
+  const dashboardPages = writeDashboardPages(dashboardModelFor(data, lessons), reportPath, isLatest);
+  await sendDiscordNotification(night.nightId);
+
   const prNote = prUrl ? `; pull request ${prUrl}` : "";
-  log("reporter", `Morning Report written to ${reportPath}${prNote}`);
-  return { reportPath, prUrl };
+  log("reporter", `Morning Report written to ${reportPath}${prNote}; dashboard ${dashboardPages[0]}`);
+  return { reportPath, prUrl, dashboardPath: dashboardPages[0] };
 }

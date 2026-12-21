@@ -245,15 +245,20 @@ async function wrapUp(shift: Shift, stopAt: number): Promise<void> {
   const { night, plan, outcomes, hunts, stopReason } = shift;
   const rounds = await runSonarLoop(night.nightId, outcomes, shift.run, stopAt);
   writeJsonAtomic(statePath("outcomes.json"), { outcomes, hunts, rounds });
-  const report = await runDurable("report", night.nightId, [
-    {
-      stepId: "report",
-      stepKind: "activity",
-      handler: async () => ({ result: toJson(await writeMorningReport({ night, plan, outcomes, hunts, rounds, stopReason })) }),
-    },
-  ]);
-  const reportStep = report?.steps.find((step) => step.stepId === "report");
-  if (!report || reportStep?.status === "failed") log("night", `Morning Report FAILED: ${reportStep?.error ?? "every attempt failed"}`);
+  try {
+    const report = await runDurable("report", night.nightId, [
+      {
+        stepId: "report",
+        stepKind: "activity",
+        handler: async () => ({ result: toJson(await writeMorningReport({ night, plan, outcomes, hunts, rounds, stopReason })) }),
+      },
+    ]);
+    const reportStep = report?.steps.find((step) => step.stepId === "report");
+    if (!report || reportStep?.status === "failed") log("night", `Morning Report FAILED: ${reportStep?.error ?? "every attempt failed"}`);
+  } catch (error) {
+    // The report (dashboard, Discord, PR description) must never cost the night itself.
+    log("night", `Morning Report FAILED: ${(error as Error).message}`);
+  }
 }
 
 export async function runNight(): Promise<TaskOutcome[]> {

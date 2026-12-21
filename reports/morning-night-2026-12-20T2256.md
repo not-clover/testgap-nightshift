@@ -1,6 +1,6 @@
 # 🌙 Night Shift report: 2026-12-20T2256
 
-Human review is needed for 1 rejected coverage task and 23 suspicious expectations. The overnight team raised coverage from 80.1% to 98.7% and grew the suite from 224 to 1,261 tests; 134 of 137 planned tasks were accepted on the first try and 2 on retry, with the whole suite passing and the Sonar quality gate OK. The run also pinned 10 Sonar-flagged lines with tests and showed that existing tests missed 94 planted bugs, at an estimated cost of $10.77.
+Coverage went from 80.1% to 98.7%. 136 tasks were accepted and 1 rejected; 25 possible bugs need a human.
 
 | | Before | After |
 |---|---|---|
@@ -11,19 +11,12 @@ Human review is needed for 1 rejected coverage task and 23 suspicious expectatio
 
 SonarQube Cloud reported 80.9% coverage for the base branch at the start of the night (Sonar excludes the files listed in its project settings, so it differs from the local number).
 
-## ⚠️ Possible bugs: needs a human (33)
+## ⚠️ Possible bugs: needs a human (25)
+25 possible bugs need a human.
 Tests record what the code does **today**. Where Sonar already flagged a line, or the reviewer found an expected value odd, today's behaviour may be the bug.
 
-- 🔍 `src/textblob/_text.py` line 801: Sonar [python:S8510] *Rename this loop variable; it shadows the outer loop variable "e".*. Now pinned by [`test_nightshift_text_t038_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t038_text.py) (task `t038-text`).
-- 🔍 `src/textblob/_text.py` line 801: Sonar [python:S8510] *Rename this loop variable; it shadows the outer loop variable "e".*. Now pinned by [`test_nightshift_text_t039_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t039_text.py) (task `t039-text`).
-- 🔍 `src/textblob/_text.py` line 801: Sonar [python:S8510] *Rename this loop variable; it shadows the outer loop variable "e".*. Now pinned by [`test_nightshift_text_t040_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t040_text.py) (task `t040-text`).
-- 🔍 `src/textblob/_text.py` line 801: Sonar [python:S8510] *Rename this loop variable; it shadows the outer loop variable "e".*. Now pinned by [`test_nightshift_text_t041_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t041_text.py) (task `t041-text`).
-- 🔍 `src/textblob/_text.py` line 801: Sonar [python:S8510] *Rename this loop variable; it shadows the outer loop variable "e".*. Now pinned by [`test_nightshift_text_t042_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t042_text.py) (task `t042-text`).
-- 🔍 `src/textblob/_text.py` line 801: Sonar [python:S8510] *Rename this loop variable; it shadows the outer loop variable "e".*. Now pinned by [`test_nightshift_text_t043_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t043_text.py) (task `t043-text`).
-- 🔍 `src/textblob/_text.py` line 801: Sonar [python:S8510] *Rename this loop variable; it shadows the outer loop variable "e".*. Now pinned by [`test_nightshift_text_t044_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t044_text.py) (task `t044-text`).
-- 🔍 `src/textblob/_text.py` line 1356: Sonar [python:S4143] *Verify this is the key that was intended; a value has already been saved for it on line 1355.*. Now pinned by [`test_nightshift_text_t073_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t073_text.py) (task `t073-text`).
-- 🔍 `src/textblob/_text.py` line 1356: Sonar [python:S4143] *Verify this is the key that was intended; a value has already been saved for it on line 1355.*. Now pinned by [`test_nightshift_text_t074_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t074_text.py) (task `t074-text`).
-- 🔍 `src/textblob/_text.py` line 1356: Sonar [python:S4143] *Verify this is the key that was intended; a value has already been saved for it on line 1355.*. Now pinned by [`test_nightshift_text_m_text_1321.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_m_text_1321.py) (task `m-text-1321`).
+- 🔍 `src/textblob/_text.py` line 801: Sonar [python:S8510] *Rename this loop variable; it shadows the outer loop variable "e".* Now pinned by [`test_nightshift_text_t038_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t038_text.py) (task `t038-text`), [`test_nightshift_text_t039_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t039_text.py) (task `t039-text`), [`test_nightshift_text_t040_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t040_text.py) (task `t040-text`), [`test_nightshift_text_t041_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t041_text.py) (task `t041-text`), [`test_nightshift_text_t042_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t042_text.py) (task `t042-text`), [`test_nightshift_text_t043_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t043_text.py) (task `t043-text`), [`test_nightshift_text_t044_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t044_text.py) (task `t044-text`).
+- 🔍 `src/textblob/_text.py` line 1356: Sonar [python:S4143] *Verify this is the key that was intended; a value has already been saved for it on line 1355.* Now pinned by [`test_nightshift_text_t073_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t073_text.py) (task `t073-text`), [`test_nightshift_text_t074_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t074_text.py) (task `t074-text`), [`test_nightshift_text_m_text_1321.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_m_text_1321.py) (task `m-text-1321`).
 - 🤔 **test_encode_string_converts_non_string_input_to_text (bytes case)** in [`test_nightshift_text_t002_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t002_text.py): The bytes case expects an already-bytes value to become its printable string representation. That follows line 59, but is arguably surprising for an API documented as returning a byte string.
 - 🤔 **test_find_tokens_quote_runs_around_sentence_endings: 'He said "Hello."', 'He said "Hello." Then left.', and '"Hello." She left.'** in [`test_nightshift_text_t015_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t015_text.py): These expectations leave a closing quote as a standalone chunk or attach it to the following sentence, which may be undesirable user-facing segmentation; the tests themselves exactly pin current behavior.
 - 🤔 **test_find_tokens_stops_ascii_quote_consumption_on_even_count (both cases) and test_find_tokens_does_not_consume_quote_after_balanced_quotes** in [`test_nightshift_text_t016_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t016_text.py): Balanced ASCII quotes produce quote-only trailing results and split one quoted utterance into multiple results, unlike the curly-quote cases. That asymmetry looks like a user-facing tokenization bug, even though the exact assertions correctly pin current behaviour.
@@ -63,11 +56,14 @@ Tests record what the code does **today**. Where Sonar already flagged a line, o
 ## 📊 The night in numbers
 - **Coverage tasks:** 137 planned · 134 accepted first try · 2 accepted on retry (same Tirion session, with the Skeptic's reasons) · 1 rejected · 0 failed · 0 not reached
 - **Mutant hunt (pass 3):** 65 windows of already-tested code · existing tests caught 130/224 planted bugs (58%) · 28 new test files now catch 80 of the bugs they missed
-- **Cost:** ~$10.77 (Tirion $9.44 + 191 Omega agent calls $1.33, at list prices; covered by AWS free-plan credits) · $0.008 per newly covered line
+- **Cost:** ~$10.77 (Tirion $9.44 + 190 Omega agent calls $1.33, at list prices; covered by AWS free-plan credits) · $0.008 per newly covered line
 - **Ran:** 6.2 h unattended · 0 restart(s) recovered from Omega's journal · 0 failed step(s) re-attempted · 2 transient error(s) retried
 - **Reviewer eval (Omega EvalRunner, start of night):** 8/8 hand-labelled test files judged correctly; the AI review alone was trusted tonight
 
 ## ✅ Shipped (164)
+<details>
+<summary>Show the 164 shipped test files</summary>
+
 | Task | Kind | File | Lines newly covered | Planted bugs caught | Reviewer score | Test file |
 |---|---|---|---|---|---|---|
 | `t001-text` | coverage | `src/textblob/_text.py` | 6 | 2/2 | 5/5 | [`test_nightshift_text_t001_text.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_text_t001_text.py) |
@@ -234,6 +230,8 @@ Tests record what the code does **today**. Where Sonar already flagged a line, o
 | `m-inflect-201` | mutant | `src/textblob/en/inflect.py` | 0 | 5/8 | 4/5 | [`test_nightshift_inflect_m_inflect_201.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_inflect_m_inflect_201.py) |
 | `m-inflect-521` | mutant | `src/textblob/en/inflect.py` | 6 | 1/1 | 5/5 | [`test_nightshift_inflect_m_inflect_521.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_inflect_m_inflect_521.py) |
 | `m-inflect-841` | mutant | `src/textblob/en/inflect.py` | 4 | 1/1 | 5/5 | [`test_nightshift_inflect_m_inflect_841.py`](https://github.com/not-clover/TextBlob/blob/nightshift/night-2026-12-20T2256/tests/test_nightshift_inflect_m_inflect_841.py) |
+
+</details>
 
 ## 🧬 Planted bugs tonight's tests still miss (9)
 Accepted because they caught at least 60%, but these got through:

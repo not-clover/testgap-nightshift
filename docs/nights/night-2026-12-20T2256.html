@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Shift report: night-2026-12-20T2256</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 60rem; padding: 1rem; font-family: system-ui, sans-serif; line-height: 1.45; color: #1c1c1c; background: #fff; }
+  h1 { font-size: 1.5rem; }
+  section { margin: 1.5rem 0; }
+  .numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; padding: 0; list-style: none; }
+  .numbers li { border: 1px solid #ccc; border-radius: .25rem; padding: .5rem; }
+  .numbers span { display: block; font-size: .8rem; }
+  .numbers strong { display: block; font-size: 1.25rem; }
+  .hour { display: grid; grid-template-columns: 3rem 1fr 5rem; gap: .5rem; align-items: center; margin: .25rem 0; }
+  .bar { display: flex; height: .9rem; background: #eee; overflow: hidden; }
+  .bar span { display: block; height: 100%; }
+  .bar .accepted { background: #2a7; }
+  .bar .rejected { background: #c44; }
+  .bar .hunts { background: #69c; }
+  ul { padding-left: 1.25rem; }
+  li { margin: .25rem 0; }
+  code, a { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<h1>Night Shift report: night-2026-12-20T2256</h1>
+
+<section id="numbers">
+<h2>The night in numbers</h2>
+<ul class="numbers">
+<li><span>Coverage</span><strong>80.1% &rarr; 98.7%</strong></li>
+<li><span>Passing tests</span><strong>224 &rarr; 1261</strong></li>
+<li><span>Accepted</span><strong>136</strong></li>
+<li><span>Rejected</span><strong>1</strong></li>
+<li><span>Sonar gate</span><strong>OK</strong></li>
+<li><span>Hours</span><strong>6.2</strong></li>
+<li><span>Cost (USD)</span><strong>$10.77</strong></li>
+</ul>
+</section>
+
+<section id="bug-of-the-night">
+<h2>Bug of the night</h2>
+<p><code>test_encode_string_converts_non_string_input_to_text (bytes case)</code> in <code>tests/test_nightshift_text_t002_text.py</code>: The bytes case expects an already-bytes value to become its printable string representation. That follows line 59, but is arguably surprising for an API documented as returning a byte string.</p>
+</section>
+
+<section id="possible-bugs">
+<h2>Possible bugs</h2>
+<ul>
+<li><code>src/textblob/_text.py</code> line 801: Sonar [<code>python:S8510</code>] Rename this loop variable; it shadows the outer loop variable &quot;e&quot;. Pinned by <code>tests/test_nightshift_text_t038_text.py</code> (<code>t038-text</code>), <code>tests/test_nightshift_text_t039_text.py</code> (<code>t039-text</code>), <code>tests/test_nightshift_text_t040_text.py</code> (<code>t040-text</code>), <code>tests/test_nightshift_text_t041_text.py</code> (<code>t041-text</code>), <code>tests/test_nightshift_text_t042_text.py</code> (<code>t042-text</code>), <code>tests/test_nightshift_text_t043_text.py</code> (<code>t043-text</code>), <code>tests/test_nightshift_text_t044_text.py</code> (<code>t044-text</code>).</li>
+<li><code>src/textblob/_text.py</code> line 1356: Sonar [<code>python:S4143</code>] Verify this is the key that was intended; a value has already been saved for it on line 1355. Pinned by <code>tests/test_nightshift_text_t073_text.py</code> (<code>t073-text</code>), <code>tests/test_nightshift_text_t074_text.py</code> (<code>t074-text</code>), <code>tests/test_nightshift_text_m_text_1321.py</code> (<code>m-text-1321</code>).</li>
+<li><code>test_encode_string_converts_non_string_input_to_text (bytes case)</code> in <code>tests/test_nightshift_text_t002_text.py</code>: The bytes case expects an already-bytes value to become its printable string representation. That follows line 59, but is arguably surprising for an API documented as returning a byte string.</li>
+<li><code>test_find_tokens_quote_runs_around_sentence_endings: &#39;He said &quot;Hello.&quot;&#39;, &#39;He said &quot;Hello.&quot; Then left.&#39;, and &#39;&quot;Hello.&quot; She left.&#39;</code> in <code>tests/test_nightshift_text_t015_text.py</code>: These expectations leave a closing quote as a standalone chunk or attach it to the following sentence, which may be undesirable user-facing segmentation; the tests themselves exactly pin current behavior.</li>
+<li><code>test_find_tokens_stops_ascii_quote_consumption_on_even_count (both cases) and test_find_tokens_does_not_consume_quote_after_balanced_quotes</code> in <code>tests/test_nightshift_text_t016_text.py</code>: Balanced ASCII quotes produce quote-only trailing results and split one quoted utterance into multiple results, unlike the curly-quote cases. That asymmetry looks like a user-facing tokenization bug, even though the exact assertions correctly pin current behaviour.</li>
+<li><code>test_find_tokens_handles_quote_runs_at_sentence_endings (all cases)</code> in <code>tests/test_nightshift_text_t017_text.py</code>: The expected outputs detach closing quotes from the quoted sentence, sometimes emitting a quote as a standalone sentence. This matches current behavior but looks like user-visible mis-tokenization.</li>
+<li><code>test_find_tokens_even_quote_count_stops_consumption</code> in <code>tests/test_nightshift_text_t017_text.py</code>: The closing quote in &#39;Hello. &quot;Next sentence.&quot;&#39; becomes its own sentence (&#39;&quot;&#39;), suggesting the balanced-quote break leaves the quote stranded.</li>
+<li><code>test_insert_tagged_stores_f_rule_shape (all parametrized cases, tagged=True)</code> in <code>tests/test_nightshift_text_t028_text.py</code>: The stored rule uses literal True as its required existing tag, while apply compares token[1], normally a string tag, against that value. Such f-rules therefore appear unable to fire for ordinary tagged tokens; the expectation accurately records current storage but may enshrine a user-facing bug.</li>
+<li><code>test_insert_normalizes_affix_and_stores_rule_shape (affix=&#39;-x&#39;)</code> in <code>tests/test_nightshift_text_t029_text.py</code>: The test preserves an apparent user-facing bug: affix[+1:-0] is affix[1:0], so &#39;-x&#39; becomes &#39;&#39; rather than &#39;x&#39;. The docstring&#39;s &#39;-ly&#39; suffix example indicates that the leading hyphen should be removed while retaining &#39;ly&#39;.</li>
+<li><code>test_insert_tagged_stores_f_rule_shape (affix=&#39;-x&#39;)</code> in <code>tests/test_nightshift_text_t029_text.py</code>: This tagged case likewise locks in the empty suffix produced by the apparent slicing bug, yielding an f-rule with &#39;&#39; as its affix.</li>
+<li><code>test_untagged_affix_shorthand (-ly case)</code> in <code>tests/test_nightshift_text_t030_text.py</code>: The expected empty affix codifies affix[1:-0] == affix[1:0] behavior: insert(..., &quot;-ly&quot;) loses &quot;ly&quot; entirely, so the docstring&#39;s own shorthand example cannot create a &quot;-ly&quot; suffix rule. This looks like a user-facing source bug.</li>
+<li><code>test_context_append_to_populated_list_inserts_before_last_rule</code> in <code>tests/test_nightshift_text_t037_text.py</code>: The pinned behavior inserts before the existing final rule rather than at the end, which may surprise callers of an API named append unless that final rule has special sentinel semantics.</li>
+<li><code>test_apply_tags_www_domains_with_configured_tag</code> in <code>tests/test_nightshift_text_t038_text.py</code>: The expected tagging of &quot;www.example.c&quot; reflects the regex&#39;s malformed final character class, which matches a single-character TLD. This looks like a user-facing false positive for invalid domains.</li>
+<li><code>test_apply_tags_regex_matches_with_configured_tag[www-domain]</code> in <code>tests/test_nightshift_text_t039_text.py</code>: Expecting www.example.c to be tagged reflects a likely user-facing bug: RE_ENTITY2 ends with a character class matching only one character, so normal domains such as www.example.com are not recognized.</li>
+<li><code>test_synset_string_subclass_builds_assessment_from_synset</code> in <code>tests/test_nightshift_text_t054_text.py</code>: The branch is reachable only because the test manually attaches synonyms, id, and pos to a str subclass. An ordinary documented synset-ID string cannot satisfy hasattr(s, &quot;synonyms&quot;), so the source comment&#39;s plain-string usage appears broken for users.</li>
+<li><code>test_document_terms_keep_modifier_scan_across_separators</code> in <code>tests/test_nightshift_text_t058_text.py</code>: The source says None separators should stop modifier scanning for unordered documents, but the exact expectation combines &#39;very&#39; and &#39;good&#39; across a separator. This preserves order-dependent behavior and appears to be a user-facing bug.</li>
+<li><code>test_dict_terms_keep_negation_scan_across_separators</code> in <code>tests/test_nightshift_text_t058_text.py</code>: The expected assessment combines &#39;not&#39; and &#39;good&#39; across the injected separator, so the separator does not prevent negation scanning. For a weighted word mapping this order dependence is also suspicious.</li>
+<li><code>test_known_negation_sets_state_for_next_assessment</code> in <code>tests/test_nightshift_text_t062_text.py</code>: The expectation includes a standalone zero-polarity [&#39;not&#39;] assessment while also applying &#39;not&#39; to negate &#39;good&#39;. With a custom lexicon that treats &#39;not&#39; as known, this looks like a surprising duplicate user-facing assessment, although it follows the current branch logic.</li>
+<li><code>test_parse_default_collapses_newline_separated_input</code> in <code>tests/test_nightshift_text_t080_text.py</code>: For a four-word, two-line input, result.tags == [&quot;word&quot;] is unexplained and looks like a placeholder or fallback rather than meaningful tag data; verify whether TaggedString.tags has a user-facing bug.</li>
+<li><code>test_spelling_language_requires_language_to_be_supplied</code> in <code>tests/test_nightshift_text_t089_text.py</code>: The public constructor never initializes _language, so spelling.language raises AttributeError for normal users; the test documents this likely bug and then relies on private attribute injection to exercise the getter. The exact exception-message assertion is also unnecessarily implementation-specific.</li>
+<li><code>test_spelling_language_raises_attribute_error_for_fresh_instance</code> in <code>tests/test_nightshift_text_t090_text.py</code>: A normally constructed Spelling instance cannot use its public language property because __init__ never initializes _language. This may be an API bug, although the test accurately pins current behavior.</li>
+<li><code>test_spelling_language_raises_attribute_error_even_with_path_set</code> in <code>tests/test_nightshift_text_t090_text.py</code>: Setting the constructor path still leaves the public language property unusable. The expectation is specific and valid for the current implementation, but the underlying behavior is suspicious.</li>
+<li><code>test_singularize_trailing_apostrophe_case_behavior (Children&#39; -&gt; child&#39;s)</code> in <code>tests/test_nightshift_inflect_t104_inflect.py</code>: This codifies inconsistent capitalization: &quot;Dogs&#39;&quot; becomes &quot;Dog&#39;s&quot;, preserving capitalization, while &quot;Children&#39;&quot; becomes lowercase &quot;child&#39;s&quot;. That may be undesirable for user-facing text.</li>
+<li><code>test_find_tokens_stops_at_balanced_quote</code> in <code>tests/test_nightshift_text_m_text_401.py</code>: The expected result leaves the closing quotation mark as a standalone sentence, which is likely incorrect user-facing tokenization, although it accurately characterizes the current balanced-quote branch.</li>
+<li><code>test_non_classical_o_i_classical_rule (solo, tempo)</code> in <code>tests/test_nightshift_inflect_m_inflect_161.py</code>: The expected plurals &quot;soloes&quot; and &quot;tempoes&quot; are nonstandard English; users would normally expect &quot;solos&quot; and &quot;tempos&quot; (or classical &quot;soli&quot; and &quot;tempi&quot;). The test therefore preserves what looks like a source-level overgeneralization of the -o -&gt; -oes rule.</li>
+</ul>
+</section>
+
+<section id="timeline">
+<h2>Hour by hour</h2>
+<div class="hour"><span>1</span><div class="bar"><span class="accepted" style="width:70%"></span><span class="rejected" style="width:0%"></span><span class="hunts" style="width:0%"></span></div><span>30/0/0</span></div>
+<div class="hour"><span>2</span><div class="bar"><span class="accepted" style="width:72%"></span><span class="rejected" style="width:2%"></span><span class="hunts" style="width:0%"></span></div><span>31/1/0</span></div>
+<div class="hour"><span>3</span><div class="bar"><span class="accepted" style="width:81%"></span><span class="rejected" style="width:0%"></span><span class="hunts" style="width:0%"></span></div><span>35/0/0</span></div>
+<div class="hour"><span>4</span><div class="bar"><span class="accepted" style="width:93%"></span><span class="rejected" style="width:5%"></span><span class="hunts" style="width:0%"></span></div><span>40/2/0</span></div>
+<div class="hour"><span>5</span><div class="bar"><span class="accepted" style="width:28%"></span><span class="rejected" style="width:2%"></span><span class="hunts" style="width:65%"></span></div><span>12/1/28</span></div>
+<div class="hour"><span>6</span><div class="bar"><span class="accepted" style="width:33%"></span><span class="rejected" style="width:2%"></span><span class="hunts" style="width:65%"></span></div><span>14/1/28</span></div>
+<div class="hour"><span>7</span><div class="bar"><span class="accepted" style="width:5%"></span><span class="rejected" style="width:0%"></span><span class="hunts" style="width:21%"></span></div><span>2/0/9</span></div>
+</section>
+
+<section id="rejected">
+<h2>Rejected tasks</h2>
+<ul>
+<li><code>t135-formats</code>: tests caught only 0/1 planted bugs (need 60%)</li>
+<li><code>m-inflect-81</code>: tests caught only 0/8 planted bugs (need 60%); AI reviewer rejected: The tests use exact assertions and call the real pluralize() without mocking, but they exercise neighboring rules rather than the requested target lines. None covers my, mine, I, you, her/him/it/them, uninflected words, bass, or deer, consistent with the 0/8 mutation score.</li>
+</ul>
+</section>
+
+<section id="planted-bugs-missed">
+<h2>Planted bugs still missed</h2>
+<ul>
+<li>src/textblob/_text.py line 1355: Add -&gt; Sub</li>
+<li>src/textblob/_text.py line 1356: Add -&gt; Sub</li>
+<li>src/textblob/blob.py line 65: return value -&gt; None</li>
+<li>src/textblob/_text.py line 1120: And -&gt; Or</li>
+<li>src/textblob/_text.py line 1112: Gt -&gt; LtE</li>
+<li>src/textblob/en/inflect.py line 191: True -&gt; False</li>
+<li>src/textblob/en/inflect.py line 207: False -&gt; True</li>
+<li>src/textblob/en/inflect.py line 215: False -&gt; True</li>
+<li>src/textblob/en/inflect.py line 227: False -&gt; True</li>
+<li>src/textblob/_text.py lines 401-440: caught 5/8; missed line 419: In -&gt; NotIn, line 403: Or -&gt; And, line 431: Eq -&gt; NotEq</li>
+<li>src/textblob/_text.py lines 441-480: caught 3/5; missed line 464: And -&gt; Or, line 478: Eq -&gt; NotEq</li>
+<li>src/textblob/_text.py lines 521-560: caught 1/5; missed line 529: Is -&gt; IsNot, line 531: Is -&gt; IsNot, line 543: Is -&gt; IsNot, line 556: True -&gt; False</li>
+<li>src/textblob/_text.py lines 601-640: caught 0/1; missed line 635: Is -&gt; IsNot</li>
+<li>src/textblob/_text.py lines 641-680: caught 0/1; missed line 666: True -&gt; False</li>
+<li>src/textblob/_text.py lines 721-760: caught 0/8; missed line 721: And -&gt; Or, line 722: And -&gt; Or, line 721: Eq -&gt; NotEq, line 721: Eq -&gt; NotEq, line 722: Eq -&gt; NotEq, line 722: Eq -&gt; NotEq, line 721: Sub -&gt; Add, line 722: Add -&gt; Sub</li>
+<li>src/textblob/_text.py lines 761-800: caught 0/1; missed line 761: Is -&gt; IsNot</li>
+<li>src/textblob/_text.py lines 841-880: caught 5/6; missed line 861: Is -&gt; IsNot</li>
+<li>src/textblob/_text.py lines 881-920: caught 2/3; missed line 915: LtE -&gt; Gt</li>
+<li>src/textblob/_text.py lines 921-960: caught 0/1; missed line 930: And -&gt; Or</li>
+<li>src/textblob/_text.py lines 961-1000: caught 5/6; missed line 970: True -&gt; False</li>
+<li>src/textblob/_text.py lines 1041-1080: caught 6/8; missed line 1048: True -&gt; False, line 1069: IsNot -&gt; Is</li>
+<li>src/textblob/_text.py lines 1081-1120: caught 3/8; missed line 1085: Or -&gt; And, line 1120: And -&gt; Or, line 1103: Or -&gt; And, line 1112: Gt -&gt; LtE, line 1103: In -&gt; NotIn</li>
+<li>src/textblob/_text.py lines 1121-1160: caught 2/4; missed line 1133: Mult -&gt; Div, line 1123: In -&gt; NotIn</li>
+<li>src/textblob/_text.py lines 1161-1200: caught 3/4; missed line 1165: Or -&gt; And</li>
+<li>src/textblob/_text.py lines 1201-1240: caught 6/8; missed line 1212: Gt -&gt; LtE, line 1221: NotEq -&gt; Eq</li>
+<li>src/textblob/_text.py lines 1321-1360: caught 3/8; missed line 1352: And -&gt; Or, line 1334: Add -&gt; Sub, line 1337: Lt -&gt; GtE, line 1339: And -&gt; Or, line 1339: In -&gt; NotIn</li>
+<li>src/textblob/_text.py lines 1361-1400: caught 1/8; missed line 1369: Eq -&gt; NotEq, line 1371: Lt -&gt; GtE, line 1376: True -&gt; False, line 1373: In -&gt; NotIn, line 1377: Add -&gt; Sub, line 1384: False -&gt; True, line 1373: Add -&gt; Sub</li>
+<li>src/textblob/_text.py lines 1481-1520: caught 3/7; missed line 1491: True -&gt; False, line 1492: True -&gt; False, line 1493: True -&gt; False, line 1495: False -&gt; True</li>
+<li>src/textblob/_text.py lines 1521-1560: caught 3/5; missed line 1538: Or -&gt; And, line 1527: Or -&gt; And</li>
+<li>src/textblob/_text.py lines 1561-1600: caught 4/5; missed line 1579: Is -&gt; IsNot</li>
+<li>src/textblob/_text.py lines 1681-1702: caught 7/8; missed line 1695: Or -&gt; And</li>
+<li>src/textblob/en/inflect.py lines 41-80: caught 0/4; missed line 77: False -&gt; True, line 78: False -&gt; True, line 79: False -&gt; True, line 80: False -&gt; True</li>
+<li>src/textblob/en/inflect.py lines 81-120: caught 0/8; missed line 86: False -&gt; True, line 92: False -&gt; True, line 98: False -&gt; True, line 101: False -&gt; True, line 105: False -&gt; True, line 111: False -&gt; True, line 114: False -&gt; True, line 117: False -&gt; True</li>
+<li>src/textblob/en/inflect.py lines 121-160: caught 0/8; missed line 125: False -&gt; True, line 133: True -&gt; False, line 137: True -&gt; False, line 141: False -&gt; True, line 145: True -&gt; False, line 149: True -&gt; False, line 153: False -&gt; True, line 157: False -&gt; True</li>
+<li>src/textblob/en/inflect.py lines 161-200: caught 0/8; missed line 164: False -&gt; True, line 167: False -&gt; True, line 171: False -&gt; True, line 177: False -&gt; True, line 181: True -&gt; False, line 187: True -&gt; False, line 191: True -&gt; False, line 194: True -&gt; False</li>
+<li>src/textblob/en/inflect.py lines 201-240: caught 0/8; missed line 201: False -&gt; True, line 202: False -&gt; True, line 207: False -&gt; True, line 209: False -&gt; True, line 215: False -&gt; True, line 217: False -&gt; True, line 223: False -&gt; True, line 227: False -&gt; True</li>
+<li>src/textblob/en/inflect.py lines 521-560: caught 3/4; missed line 553: Or -&gt; And</li>
+<li>src/textblob/en/inflect.py lines 841-880: caught 7/8; missed line 859: In -&gt; NotIn</li>
+</ul>
+</section>
+
+<section id="lessons">
+<h2>Lessons learned</h2>
+<ul>
+<li>Exercise the successful state-changing path, not just defaults and error no-ops, and assert every getter returns its updated non-default value.</li>
+<li>Exercise the exact untested failure path and assert its message and chained cause, then verify that the test adds coverage in the target file; passing through already-covered code is not enough.</li>
+<li>Assert the short-circuit, not only the return value: use doubles whose `read`/`seek` methods or format detectors raise if invoked, and include objects with exactly one checked capability. Inert values can mask both unwanted calls and weakened compound conditions.</li>
+<li>For inputs that must be rejected without I/O, assert more than the return value: use a strict fake whose read and seek methods raise, so any forbidden access fails the test.</li>
+<li>Cover the exact cases the task names, not neighboring behavior: choose inputs that reach each target branch and assert the precise expected output. Verify every target line is executed and at least one assertion would fail if it changed.</li>
+</ul>
+</section>
+
+<section id="links">
+<h2>Links</h2>
+<ul>
+<li><a href="https://github.com/not-clover/TextBlob/pull/3">Pull request</a></li>
+<li><a href="https://sonarcloud.io/summary/new_code?id=not-clover_TextBlob&amp;pullRequest=3">Sonar analysis</a></li>
+<li><a href="../../reports/morning-night-2026-12-20T2256.md">Full Markdown report</a></li>
+</ul>
+</section>
+</body>
+</html>

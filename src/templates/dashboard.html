@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Shift report: {nightId}</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 60rem; padding: 1rem; font-family: system-ui, sans-serif; line-height: 1.45; color: #1c1c1c; background: #fff; }
+  h1 { font-size: 1.5rem; }
+  section { margin: 1.5rem 0; }
+  .numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; padding: 0; list-style: none; }
+  .numbers li { border: 1px solid #ccc; border-radius: .25rem; padding: .5rem; }
+  .numbers span { display: block; font-size: .8rem; }
+  .numbers strong { display: block; font-size: 1.25rem; }
+  .hour { display: grid; grid-template-columns: 3rem 1fr 5rem; gap: .5rem; align-items: center; margin: .25rem 0; }
+  .bar { display: flex; height: .9rem; background: #eee; overflow: hidden; }
+  .bar span { display: block; height: 100%; }
+  .bar .accepted { background: #2a7; }
+  .bar .rejected { background: #c44; }
+  .bar .hunts { background: #69c; }
+  ul { padding-left: 1.25rem; }
+  li { margin: .25rem 0; }
+  code, a { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<h1>Night Shift report: {nightId}</h1>
+
+<section id="numbers">
+<h2>The night in numbers</h2>
+<ul class="numbers">
+<li><span>Coverage</span><strong>{coverageBefore}% &rarr; {coverageAfter}%</strong></li>
+<li><span>Passing tests</span><strong>{testsBefore} &rarr; {testsAfter}</strong></li>
+<li><span>Accepted</span><strong>{accepted}</strong></li>
+<li><span>Rejected</span><strong>{rejected}</strong></li>
+<li><span>Sonar gate</span><strong>{sonarGate}</strong></li>
+<li><span>Hours</span><strong>{hours}</strong></li>
+<li><span>Cost (USD)</span><strong>${cost}</strong></li>
+</ul>
+</section>
+
+<section id="bug-of-the-night">
+<h2>Bug of the night</h2>
+{bugOfTheNight}
+</section>
+
+<section id="possible-bugs">
+<h2>Possible bugs</h2>
+{possibleBugs}
+</section>
+
+<section id="timeline">
+<h2>Hour by hour</h2>
+{timeline}
+</section>
+
+<section id="rejected">
+<h2>Rejected tasks</h2>
+{rejectedTasks}
+</section>
+
+<section id="planted-bugs-missed">
+<h2>Planted bugs still missed</h2>
+{plantedBugsMissed}
+</section>
+
+<section id="lessons">
+<h2>Lessons learned</h2>
+{lessons}
+</section>
+
+<section id="links">
+<h2>Links</h2>
+{links}
+</section>
+</body>
+</html>

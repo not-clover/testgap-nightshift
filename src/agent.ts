@@ -141,14 +141,14 @@ export async function askText(definition: AgentDefinition, input: string): Promi
  * Spend records since a moment in time. A line cut short by a power cut is skipped: otherwise every
  * budget check after the restart would throw, and the night could never run again.
  */
-function spendRecordsSince(isoTime: string): SpendRecord[] {
+function spendRecordsSince(isoTime: string, untilIso?: string): SpendRecord[] {
   if (!existsSync(spendFile())) return [];
   const records: SpendRecord[] = [];
   for (const line of readFileSync(spendFile(), "utf8").split("\n")) {
     if (line.trim().length === 0) continue;
     try {
       const record = JSON.parse(line) as SpendRecord;
-      if (record.at >= isoTime) records.push(record);
+      if (record.at >= isoTime && (!untilIso || record.at <= untilIso)) records.push(record);
     } catch {
       // a half-written last line: nothing to count
     }
@@ -157,11 +157,11 @@ function spendRecordsSince(isoTime: string): SpendRecord[] {
 }
 
 /** Estimated USD spent on Omega agent calls since a moment in time (e.g. the start of tonight's shift). */
-export function omegaSpendSince(isoTime: string): number {
-  return spendRecordsSince(isoTime).reduce((sum, record) => sum + (Number(record.usd) || 0), 0);
+export function omegaSpendSince(isoTime: string, untilIso?: string): number {
+  return spendRecordsSince(isoTime, untilIso).reduce((sum, record) => sum + (Number(record.usd) || 0), 0);
 }
 
 /** How many Omega agent calls were made since a moment in time. */
-export function omegaCallsSince(isoTime: string): number {
-  return spendRecordsSince(isoTime).length;
+export function omegaCallsSince(isoTime: string, untilIso?: string): number {
+  return spendRecordsSince(isoTime, untilIso).length;
 }

@@ -1,0 +1,1 @@
+Night Shift report for {nightId}: {dashboardUrl}
