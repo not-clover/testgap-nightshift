@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 import { log } from "./log.js";
 
 const templatePath = fileURLToPath(new URL("./templates/discord.txt", import.meta.url));
-
-const oneLine = (text: string) => text.trim().replaceAll(/\s*\n\s*/g, " ");
+const oneLine = (text: string) =>
+  text.split(/\r?\n/).map((line) => line.trim()).filter((line) => line.length > 0).join(" ");
 const redact = (text: string, secret: string) => (secret ? text.split(secret).join("<webhook>") : text);
 
 /** The message body, from templates/discord.txt. */

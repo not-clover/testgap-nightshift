@@ -105,6 +105,7 @@ function plannedTasksFrom(outcomes: TaskOutcome[]): TestTask[] {
   return [...byRoot.values()];
 }
 
+const byTime = (a: string, b: string) => a.localeCompare(b);
 function lastActivity(outcomes: TaskOutcome[], hunts: HuntResult[], rounds: GateRound[]): string | undefined {
   const times = [
     ...outcomes.map((outcome) => outcome.verdict?.checkedAt),
@@ -140,7 +141,6 @@ export function loadSavedReportInput(nightIdArg?: string): ReportInput {
   const firstAt = (taskId: string) => (byTask.get(taskId) ?? []).map((record) => record.createdAt).sort()[0];
   const hasReport = resultOf("report", "report") !== undefined;
 
-  // outcomes.json is overwritten by each night's wrap-up. Use it only when it belongs to this night.
   const useSaved = Boolean(saved) && (currentMatches ? Boolean(current?.finished) || hasReport : !current ? !hasJournal || hasReport : false);
   if (!hasJournal && !useSaved && !currentMatches) {
     throw new Error(`No saved data for night "${nightId}" in ${statePath(".")}.`);
