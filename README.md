@@ -74,7 +74,7 @@ A rejected test isn't thrown away, it goes back to Tirion in the same session, w
 
 ### How Tirion, Omega and SonarQube work together
 
-**Tirion** is the only thing that writes code in TextBlob. The agents run it headless (`tirion --prompt … --prompt-permission-mode fail-on-ask --format result-json`) so it never hangs waiting for a human. It wrote all 164 test files, fixes Sonar issues in them, and continues rejected work in the same session (`--resume`).
+**Tirion** is the only thing that writes code in TextBlob. The agents run it headless (`tirion --prompt … --prompt-permission-mode fail-on-ask --format result-json`) so it never hangs waiting for a human. It wrote all 164 test files, is the one that fixes them when SonarQube finds an issue, and continues rejected work in the same session (`--resume`).
 
 **Omega** runs the team. Every step of the night is an Omega durable task, recorded in a journal on disk, which is what makes the pull-the-plug test work. The AI agents (Planner, reviewer, lesson writer) run through Omega with schema-checked answers and a guardrail that blocks secrets from ever reaching the public PR. Omega's memory keeps the lessons, its EvalRunner tests the reviewer every night, and every call is traced and costed against the budget.
 
@@ -129,7 +129,7 @@ py -3.12 -m venv .venv
 
 ```powershell
 cd ..\testgap-nightshift
-npm run typecheck; npm test            # 69 tests
+npm run typecheck; npm test            # 71 tests
 npm run sonar-check -- 1               # can it read SonarQube?
 npm run eval-reviewer                  # is the AI reviewer good enough tonight?
 
@@ -146,6 +146,8 @@ New-Item .omega\STOP
 npm run report
 ```
 
+At the end of every night the report, the dashboard and the Discord message are made automatically. With `PUBLISH_DASHBOARD=on` in `.env`, the night also pushes `docs/` and `reports/` to GitHub and waits until the page is live before Discord posts, so the morning link always works.
+
 | Useful settings in `.env` | Official night |
 | --- | --- |
 | `NIGHT_HOURS` | 7 |
@@ -155,6 +157,7 @@ npm run report
 | `SONAR_GATE_ROUNDS` / `SONAR_WAIT_MINUTES` | 2 / 20 |
 | `MUTANT_HUNT` | on |
 | `MIN_REVIEWER_ACCURACY` | 0.75 |
+| `PUBLISH_DASHBOARD` | on |
 
 ## Would a real team leave it running?
 
@@ -177,7 +180,7 @@ npm run report
 ## AI tools used besides Tirion
 
 - **Claude (Anthropic):** helped me plan the project, explained every part step by step, and wrote most of the agent orchestration code with me. It also reviewed Tirion's output and helped fix SonarQube issues.
-- **Tirion (the main tool):** wrote every test in TextBlob (all 164 files), fixed Sonar issues in them, and built `npm run report` (shown in the demo video).
+- **Tirion (the main tool):** wrote every test in TextBlob (all 164 files), fixes Sonar issues in them when the gate finds any, and built `npm run report` (shown in the demo video).
 - **What I did myself:** chose the chore and the target project, set up AWS, SonarQube and GitHub, ran and debugged the nights, designed the morning report.
 
 ## Project layout
@@ -187,7 +190,7 @@ npm run report
 | `src/` | The agents (TypeScript): `scout`, `planner`, `fixer`, `skeptic`, `hunter`, `gate`, `reporter`, plus Omega, Tirion and Sonar helpers |
 | `scripts/mutate.py` | The mutation tester that plants bugs |
 | `evals/reviewer/` | 8 hand-labelled test files for the reviewer eval |
-| `test/` | 69 unit tests for the agents |
+| `test/` | 71 unit tests for the agents |
 | `runs/` | The official 7-hour run log |
 | `reports/` | The official Morning Report |
 | `docs/` | The dashboard (GitHub Pages) |
