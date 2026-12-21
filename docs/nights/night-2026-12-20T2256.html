@@ -35,10 +35,16 @@
   body {
     margin: 0; min-height: 100vh; color: var(--text); font-family: var(--sans);
     background:
-      radial-gradient(60rem 22rem at 50% 115%, rgba(255, 225, 77, .14), transparent 70%),
       radial-gradient(40rem 25rem at 10% -5%, rgba(255, 79, 216, .18), transparent 70%),
       radial-gradient(35rem 25rem at 95% 10%, rgba(45, 226, 230, .12), transparent 70%),
       var(--bg);
+  }
+
+  /* ---------- Sunrise: a warm dawn glow fixed to the bottom of the screen ---------- */
+  body::after {
+    content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 40vh;
+    pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse 75% 100% at 50% 100%, rgba(255, 176, 66, .30), rgba(255, 79, 216, .12) 45%, transparent 75%);
   }
 
   /* ---------- Rain: thin streaks falling diagonally, behind everything ---------- */
@@ -97,15 +103,15 @@
   .todo a { color: var(--yellow); text-decoration: none; }
 
   /* cards rise in one after another; off for people who turn off animations */
-  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-  .card { animation: rise .6s ease both; }
-  .card:nth-child(2) { animation-delay: .08s; }
-  .card:nth-child(3) { animation-delay: .16s; }
-  .card:nth-child(4) { animation-delay: .24s; }
-  .card:nth-child(5) { animation-delay: .32s; }
-  .card:nth-child(6) { animation-delay: .40s; }
-  .card:nth-child(7) { animation-delay: .48s; }
-  .card:nth-child(8) { animation-delay: .56s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+  .card { animation: rise .9s cubic-bezier(.2, .7, .2, 1) both; animation-delay: .3s; }
+  .card:nth-child(2) { animation-delay: .42s; }
+  .card:nth-child(3) { animation-delay: .54s; }
+  .card:nth-child(4) { animation-delay: .66s; }
+  .card:nth-child(5) { animation-delay: .78s; }
+  .card:nth-child(6) { animation-delay: .90s; }
+  .card:nth-child(7) { animation-delay: 1.02s; }
+  .card:nth-child(8) { animation-delay: 1.14s; }
   @media (prefers-reduced-motion: reduce) { .card { animation: none; } }
 
   /* hour-by-hour chart */
@@ -130,6 +136,10 @@
   @media (max-width: 800px) {
     .grid { grid-template-columns: repeat(2, 1fr); }
     .span-3 { grid-column: 1 / -1; }
+    .topbar { gap: 1rem; }
+    .brand { white-space: nowrap; }
+    .tag { font-size: .65rem; }
+    .legend { flex-wrap: wrap; gap: .5rem 1rem; }
   }
 </style>
 </head>
@@ -213,7 +223,7 @@
     <ul class="todo">
       <li><label><input type="checkbox"><span><b>25</b> possible bugs to look at</span></label></li>
       <li><label><input type="checkbox"><span><b>1</b> rejected task to check</span></label></li>
-      <li><label><input type="checkbox"><span><b>38</b> planted bugs still slip through</span></label></li>
+      <li><label><input type="checkbox"><span><b>38</b> weak spots where planted bugs slip through</span></label></li>
       <li><label><input type="checkbox"><span><a href="https://github.com/not-clover/TextBlob/pull/3">Review the pull request &rarr;</a></span></label></li>
     </ul>
   </section>
