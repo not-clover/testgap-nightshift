@@ -1,1 +1,1 @@
-Night Shift report for {nightId}: {dashboardUrl}
+☀️ Rise and Shine, the night shift clocked out. Here's what it got up to 👀 → {dashboardUrl}

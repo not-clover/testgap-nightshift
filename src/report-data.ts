@@ -60,7 +60,6 @@ function readJournal(nightId: string): JournalRecord[] {
       const record = JSON.parse(line) as JournalRecord;
       if (record.epochId === nightId || record.epochId.startsWith(`${nightId}-attempt`)) records.push(record);
     } catch {
-      // a half-written final line is not a night's result
     }
   }
   return records;
@@ -77,7 +76,6 @@ function latestNightInJournal(): string | undefined {
       const match = /^(night-\d{4}-\d{2}-\d{2}T\d{4})(?:-attempt\d+)?$/.exec(epochId);
       if (match && (!latest || match[1] > latest)) latest = match[1];
     } catch {
-      // ignore a partial line
     }
   }
   return latest;
@@ -106,13 +104,14 @@ function plannedTasksFrom(outcomes: TaskOutcome[]): TestTask[] {
 }
 
 const byTime = (a: string, b: string) => a.localeCompare(b);
+
 function lastActivity(outcomes: TaskOutcome[], hunts: HuntResult[], rounds: GateRound[]): string | undefined {
   const times = [
     ...outcomes.map((outcome) => outcome.verdict?.checkedAt),
     ...hunts.map((hunt) => hunt.finishedAt),
     ...rounds.map((round) => round.publish.pushedAt),
   ].filter((time): time is string => Boolean(time));
-  return times.sort().at(-1);
+  return times.sort(byTime).at(-1);
 }
 
 /**
@@ -138,7 +137,7 @@ export function loadSavedReportInput(nightIdArg?: string): ReportInput {
     byTask.set(record.taskId, taskRecords);
   }
   const resultOf = (taskId: string, stepId: string) => succeeded.get(stepKey(taskId, stepId))?.result;
-  const firstAt = (taskId: string) => (byTask.get(taskId) ?? []).map((record) => record.createdAt).sort()[0];
+  const firstAt = (taskId: string) => (byTask.get(taskId) ?? []).map((record) => record.createdAt).sort(byTime)[0];
   const hasReport = resultOf("report", "report") !== undefined;
 
   const useSaved = Boolean(saved) && (currentMatches ? Boolean(current?.finished) || hasReport : !current ? !hasJournal || hasReport : false);
@@ -242,8 +241,8 @@ export function loadSavedReportInput(nightIdArg?: string): ReportInput {
 
   const startedAt = currentMatches && current
     ? current.startedAt
-    : records.map((record) => record.createdAt).sort()[0] ?? nightStartFromId(nightId) ?? new Date().toISOString();
-  const asOf = records.map((record) => record.createdAt).sort().at(-1)
+    : records.map((record) => record.createdAt).sort(byTime)[0] ?? nightStartFromId(nightId) ?? new Date().toISOString();
+  const asOf = records.map((record) => record.createdAt).sort(byTime).at(-1)
     ?? lastActivity(outcomes, hunts, rounds)
     ?? new Date().toISOString();
 
