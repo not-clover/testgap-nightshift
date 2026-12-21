@@ -1,8 +1,8 @@
-// DASHBOARD: renders a night's Morning Report as one self-contained HTML page (docs/index.html for the
-// latest night, docs/nights/<night-id>.html for every night). All markup and styling live in
-// templates/dashboard.html; this file only turns saved report data into escaped HTML snippets.
+// DASHBOARD: renders a night's Morning Report as one HTML page (docs/index.html for the latest night,
+// docs/nights/<night-id>.html for every night). All markup and styling live in templates/dashboard.html;
+// this file only turns saved report data into escaped values and small HTML snippets for the template.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, relative, resolve } from "node:path";
+import { basename, dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { TimelineRow } from "./outcomes.js";
 
@@ -61,31 +61,38 @@ const empty = "<p>&mdash;</p>";
 const code = (text: string) => `<code>${escapeHtml(text)}</code>`;
 const list = (items: string[]) => (items.length > 0 ? `<ul>\n${items.map((item) => `<li>${item}</li>`).join("\n")}\n</ul>` : empty);
 
+// A coloured label: "Sonar" or "Reviewer" (styled by .tag-sonar / .tag-reviewer in the template).
+const tag = (kind: "sonar" | "reviewer") =>
+  `<span class="tag tag-${kind}">${kind === "sonar" ? "Sonar" : "Reviewer"}</span>`;
+// "src/textblob/_text.py" -> "_text.py": the full path is too long for a small screen.
+const fileName = (path: string) => path.split("/").pop() ?? path;
+
 function renderPossibleBug(bug: DashboardPossibleBug): string {
   if (bug.kind === "reviewer") {
-    return `${code(bug.test)} in ${code(bug.testFile)}: ${escapeHtml(bug.reason)}`;
+    return `<div class="row">${tag("reviewer")}<div><strong>${escapeHtml(bug.test)}</strong><p>${escapeHtml(bug.reason)}</p></div><span class="meta">${escapeHtml(fileName(bug.testFile))}</span></div>`;
   }
-  const pins = bug.pins
-    .map((pin) => `${code(pin.testFile)} (${pin.taskIds.map((id) => code(id)).join(", ")})`)
-    .join(", ");
-  const message = bug.message.trim();
-  const sentence = /[.!?]$/.test(message) ? message : `${message}.`;
-  return `${code(bug.path)} line ${bug.line}: Sonar [${code(bug.rule)}] ${escapeHtml(sentence)} Pinned by ${pins || "&mdash;"}.`;
+  const tests = bug.pins.length === 1 ? "1 test" : `${bug.pins.length} tests`;
+  return `<div class="row">${tag("sonar")}<div><strong>${escapeHtml(fileName(bug.path))} · line ${bug.line}</strong><p>${escapeHtml(bug.message.trim())}</p></div><span class="meta">${escapeHtml(bug.rule)}<br>pinned by ${tests}</span></div>`;
 }
 
+/** Bug of the night, short: the test's name and why it looks suspicious. */
 function renderBugOfTheNight(bug: DashboardModel["bugOfTheNight"]): string {
   if (!bug) return empty;
-  return `<p>${code(bug.test)} in ${code(bug.testFile)}: ${escapeHtml(bug.reason)}</p>`;
+  return `<p class="bug-title">${escapeHtml(bug.test)}</p><p class="bug-reason">${escapeHtml(bug.reason)}</p>`;
 }
 
+/**
+ * Hour by hour as vertical bars: one column per hour, with accepted, rejected and mutant hunts
+ * stacked from the bottom, each as tall as its share of the busiest hour.
+ */
 function renderTimeline(rows: TimelineRow[]): string {
   if (rows.length === 0) return empty;
   const max = Math.max(1, ...rows.map((row) => row.accepted + row.rejected + row.hunts));
-  const width = (count: number) => `${Math.round((count / max) * 100)}%`;
+  const pct = (count: number) => `${Math.round((count / max) * 100)}%`;
   return rows
     .map((row) => {
-      const restarts = row.restarts > 0 ? ` +${row.restarts}` : "";
-      return `<div class="hour"><span>${row.hour + 1}</span><div class="bar"><span class="accepted" style="width:${width(row.accepted)}"></span><span class="rejected" style="width:${width(row.rejected)}"></span><span class="hunts" style="width:${width(row.hunts)}"></span></div><span>${row.accepted}/${row.rejected}/${row.hunts}${restarts}</span></div>`;
+      const total = row.accepted + row.rejected + row.hunts;
+      return `<div class="col" title="${row.accepted} accepted, ${row.rejected} rejected, ${row.hunts} mutant hunts"><span class="num">${total}</span><div class="stack"><span class="hunts" style="height:${pct(row.hunts)}"></span><span class="rejected" style="height:${pct(row.rejected)}"></span><span class="accepted" style="height:${pct(row.accepted)}"></span></div><span class="hr">h${row.hour + 1}</span></div>`;
     })
     .join("\n");
 }
@@ -104,6 +111,8 @@ export function renderDashboard(model: DashboardModel): string {
     nightId: escapeHtml(model.nightId),
     coverageBefore: String(model.coverageBefore),
     coverageAfter: String(model.coverageAfter),
+    coverageDelta: (model.coverageAfter - model.coverageBefore).toFixed(1),
+    meter: `<span class="after" style="width:${model.coverageAfter}%"></span><span class="before" style="width:${model.coverageBefore}%"></span>`,
     testsBefore: String(model.testsBefore),
     testsAfter: String(model.testsAfter),
     accepted: String(model.accepted),
@@ -113,11 +122,17 @@ export function renderDashboard(model: DashboardModel): string {
     cost: escapeHtml(model.cost),
     bugOfTheNight: renderBugOfTheNight(model.bugOfTheNight),
     possibleBugs: list(model.possibleBugs.map(renderPossibleBug)),
+    possibleBugCount: String(model.possibleBugs.length),
     timeline: renderTimeline(model.timeline),
     rejectedTasks: list(model.rejectedTasks.map((item) => `${code(item.task)}: ${escapeHtml(item.reason)}`)),
     plantedBugsMissed: list(model.plantedBugsMissed.map((item) => escapeHtml(item))),
+    plantedMissedCount: String(model.plantedBugsMissed.length),
     lessons: list(model.lessons.map((lesson) => escapeHtml(lesson))),
+    lessonCount: String(model.lessons.length),
     links: renderLinks(model),
+    prUrl: escapeHtml(model.prUrl ?? "#"),
+    sonarUrl: escapeHtml(model.sonarUrl ?? "#"),
+    reportFile: escapeHtml(basename(model.reportHref)),
   });
 }
 

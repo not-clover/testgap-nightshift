@@ -3,160 +3,207 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Night Shift report: night-2026-12-20T2256</title>
+<title>Night Shift · night-2026-12-20T2256</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@300;400;500;700&display=swap">
 <style>
+  /* ---------- Colours and fonts: change these, the whole page follows ---------- */
+  :root {
+    --bg: #07060d;
+    --line: #2a2540;
+    --text: #f1eefb;
+    --muted: #8f89a8;
+    --pink: #ff4fd8;
+    --cyan: #2de2e6;
+    --yellow: #ffe14d;
+    --violet: #8b5cf6;
+    --lime: #a3e635;
+    --red: #ff5c7a;
+    --sans: "Space Grotesk", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  }
+
+  /* ---------- Page: dark background with two soft coloured glows ---------- */
   * { box-sizing: border-box; }
-  body { margin: 0 auto; max-width: 60rem; padding: 1rem; font-family: system-ui, sans-serif; line-height: 1.45; color: #1c1c1c; background: #fff; }
-  h1 { font-size: 1.5rem; }
-  section { margin: 1.5rem 0; }
-  .numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; padding: 0; list-style: none; }
-  .numbers li { border: 1px solid #ccc; border-radius: .25rem; padding: .5rem; }
-  .numbers span { display: block; font-size: .8rem; }
-  .numbers strong { display: block; font-size: 1.25rem; }
-  .hour { display: grid; grid-template-columns: 3rem 1fr 5rem; gap: .5rem; align-items: center; margin: .25rem 0; }
-  .bar { display: flex; height: .9rem; background: #eee; overflow: hidden; }
-  .bar span { display: block; height: 100%; }
-  .bar .accepted { background: #2a7; }
-  .bar .rejected { background: #c44; }
-  .bar .hunts { background: #69c; }
-  ul { padding-left: 1.25rem; }
-  li { margin: .25rem 0; }
-  code, a { overflow-wrap: anywhere; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text); font-family: var(--sans);
+    background:
+      radial-gradient(40rem 25rem at 10% -5%, rgba(255, 79, 216, .18), transparent 70%),
+      radial-gradient(35rem 25rem at 95% 10%, rgba(45, 226, 230, .12), transparent 70%),
+      var(--bg);
+  }
+
+  /* ---------- Rain: thin streaks falling diagonally, behind everything ---------- */
+  .rain { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .rain i {
+    position: absolute; top: -20vh; left: var(--x);
+    width: 1px; height: var(--h, 70px);
+    background: linear-gradient(transparent, var(--c, var(--cyan)));
+    opacity: .45;
+    transform: rotate(12deg);
+    animation: fall var(--d, 1.4s) linear var(--delay, 0s) infinite;
+  }
+  @keyframes fall { to { transform: translate(-22vh, 125vh) rotate(12deg); } }
+  @media (prefers-reduced-motion: reduce) { .rain { display: none; } }
+
+  .page { position: relative; z-index: 1; max-width: 70rem; margin: 0 auto; padding: 1.5rem; }
+  .mono { font-family: var(--mono); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+  /* ---------- Top bar ---------- */
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: .6rem; font-family: var(--mono); font-weight: 500; letter-spacing: .1em; }
+  .moon { width: 1.4rem; height: 1.4rem; border-radius: 50%; box-shadow: inset -.4rem -.15rem 0 0 var(--yellow); filter: drop-shadow(0 0 6px rgba(255, 225, 77, .6)); }
+  .tag { border: 1px solid var(--line); padding: .35rem .7rem; }
+
+  /* ---------- Hero: neon greeting ---------- */
+  .hero { padding: 3rem 0 2rem; }
+  .hero h1 { margin: 0; font-size: clamp(2.4rem, 7vw, 4.8rem); font-weight: 700; line-height: 1.05; }
+  .neon-pink { color: #ffd9f6; text-shadow: 0 0 4px var(--pink), 0 0 14px var(--pink), 0 0 36px rgba(255, 79, 216, .7); }
+  .neon-cyan { color: #d6feff; text-shadow: 0 0 4px var(--cyan), 0 0 14px var(--cyan), 0 0 36px rgba(45, 226, 230, .7); }
+  .hero p { margin: 1rem 0 0; color: var(--yellow); }
+
+  /* ---------- Cards: a 4-column grid ---------- */
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+  .card { background: rgba(16, 14, 26, .85); border: 1px solid var(--line); padding: 1.25rem; }
+  .span-3 { grid-column: span 3; }
+  .card .value { font-size: 2rem; font-weight: 500; margin-top: .4rem; }
+
+  /* coverage: big number + glowing bar */
+  .coverage .value { font-size: clamp(3rem, 8vw, 5rem); font-weight: 700; line-height: 1; }
+  .chip { font-family: var(--mono); font-size: .8rem; color: var(--bg); background: var(--lime); padding: .15rem .45rem; vertical-align: middle; margin-left: .6rem; }
+  .meter { position: relative; height: .7rem; background: #1c1930; margin-top: 1.25rem; overflow: hidden; }
+  .meter span { position: absolute; left: 0; top: 0; bottom: 0; }
+  .meter .after { background: linear-gradient(90deg, var(--pink), var(--cyan)); box-shadow: 0 0 12px var(--cyan); }
+  .meter .before { background: rgba(255, 255, 255, .22); }
+
+  .gate .value { color: var(--lime); font-size: 3rem; font-weight: 700; text-shadow: 0 0 18px rgba(163, 230, 53, .5); }
+
+  /* needs a human */
+  .human .value { color: var(--yellow); font-size: 3rem; font-weight: 700; }
+  .human .bug { margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--line); font-size: .9rem; color: var(--muted); }
+  .bug-title { color: var(--text); font-weight: 500; overflow-wrap: anywhere; margin: .4rem 0; }
+  .bug-reason { margin: 0; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* hour-by-hour chart */
+  .chart { display: flex; align-items: flex-end; gap: .6rem; height: 12rem; margin-top: 1rem; }
+  .col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; gap: .35rem; }
+  .stack { flex: 1; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; background: repeating-linear-gradient(135deg, #15122a 0 6px, #100e1a 6px 12px); }
+  .stack span { display: block; width: 100%; }
+  .stack .accepted { background: var(--violet); }
+  .stack .rejected { background: var(--red); }
+  .stack .hunts { background: var(--cyan); }
+  .num, .hr { font-family: var(--mono); font-size: .7rem; color: var(--muted); }
+  .legend { display: flex; gap: 1rem; margin-top: 1rem; }
+  .legend i { display: inline-block; width: .6rem; height: .6rem; margin-right: .35rem; }
+
+  /* ---------- Buttons ---------- */
+  .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 2rem 0 1rem; }
+  .btn { color: var(--text); font-weight: 500; text-decoration: none; padding: .75rem 1.2rem; border: 1px solid var(--line); background: #100e1a; }
+  .btn.primary { background: var(--yellow); color: #111; border-color: var(--yellow); }
+  .footnote { margin: 1.5rem 0 0; line-height: 1.8; }
+
+  /* ---------- Phones: 2 columns, wide cards full width ---------- */
+  @media (max-width: 800px) {
+    .grid { grid-template-columns: repeat(2, 1fr); }
+    .span-3 { grid-column: 1 / -1; }
+  }
 </style>
 </head>
 <body>
-<h1>Night Shift report: night-2026-12-20T2256</h1>
 
-<section id="numbers">
-<h2>The night in numbers</h2>
-<ul class="numbers">
-<li><span>Coverage</span><strong>80.1% &rarr; 98.7%</strong></li>
-<li><span>Passing tests</span><strong>224 &rarr; 1261</strong></li>
-<li><span>Accepted</span><strong>136</strong></li>
-<li><span>Rejected</span><strong>1</strong></li>
-<li><span>Sonar gate</span><strong>OK</strong></li>
-<li><span>Hours</span><strong>6.2</strong></li>
-<li><span>Cost (USD)</span><strong>$10.77</strong></li>
-</ul>
+<div class="rain" aria-hidden="true">
+  <i style="--x:3%;--d:1.3s;--delay:-.2s;--h:80px"></i>
+  <i style="--x:8%;--d:1.8s;--delay:-1.1s;--h:60px;--c:var(--pink)"></i>
+  <i style="--x:13%;--d:1.5s;--delay:-.7s;--h:95px"></i>
+  <i style="--x:17%;--d:2s;--delay:-1.6s;--h:55px"></i>
+  <i style="--x:22%;--d:1.2s;--delay:-.4s;--h:75px;--c:var(--pink)"></i>
+  <i style="--x:26%;--d:1.7s;--delay:-1.3s;--h:100px"></i>
+  <i style="--x:31%;--d:1.4s;--delay:-.9s;--h:65px"></i>
+  <i style="--x:35%;--d:1.9s;--delay:-.1s;--h:85px;--c:var(--pink)"></i>
+  <i style="--x:40%;--d:1.3s;--delay:-1.5s;--h:60px"></i>
+  <i style="--x:44%;--d:1.6s;--delay:-.6s;--h:110px"></i>
+  <i style="--x:49%;--d:1.1s;--delay:-.3s;--h:70px;--c:var(--pink)"></i>
+  <i style="--x:53%;--d:1.8s;--delay:-1.2s;--h:90px"></i>
+  <i style="--x:58%;--d:1.5s;--delay:-.8s;--h:55px"></i>
+  <i style="--x:62%;--d:2s;--delay:-1.7s;--h:80px;--c:var(--pink)"></i>
+  <i style="--x:67%;--d:1.2s;--delay:-.5s;--h:100px"></i>
+  <i style="--x:71%;--d:1.7s;--delay:-1s;--h:65px"></i>
+  <i style="--x:76%;--d:1.4s;--delay:-.2s;--h:75px;--c:var(--pink)"></i>
+  <i style="--x:80%;--d:1.9s;--delay:-1.4s;--h:95px"></i>
+  <i style="--x:85%;--d:1.3s;--delay:-.7s;--h:60px"></i>
+  <i style="--x:89%;--d:1.6s;--delay:-1.8s;--h:85px;--c:var(--pink)"></i>
+  <i style="--x:93%;--d:1.1s;--delay:-.4s;--h:70px"></i>
+  <i style="--x:97%;--d:1.8s;--delay:-1.1s;--h:105px"></i>
+  <i style="--x:6%;--d:2s;--delay:-.9s;--h:50px"></i>
+  <i style="--x:51%;--d:1.5s;--delay:-1.9s;--h:90px;--c:var(--pink)"></i>
+</div>
+
+<div class="page">
+
+<header class="topbar">
+  <div class="brand"><span class="moon"></span> NIGHT SHIFT</div>
+  <span class="mono tag">night-2026-12-20T2256</span>
+</header>
+
+<section class="hero">
+  <h1><span class="neon-pink">Good morning,</span><br><span class="neon-cyan">developer</span></h1>
+  <p>Here is an overview of the Night Shift. The night ran for 6.2 hours.</p>
 </section>
 
-<section id="bug-of-the-night">
-<h2>Bug of the night</h2>
-<p><code>test_encode_string_converts_non_string_input_to_text (bytes case)</code> in <code>tests/test_nightshift_text_t002_text.py</code>: The bytes case expects an already-bytes value to become its printable string representation. That follows line 59, but is arguably surprising for an API documented as returning a byte string.</p>
-</section>
+<main class="grid">
+  <section class="card span-3 coverage">
+    <div class="mono">Test coverage</div>
+    <div class="value">98.7% <span class="chip">+18.6</span></div>
+    <div class="meter"><span class="after" style="width:98.7%"></span><span class="before" style="width:80.1%"></span></div>
+    <div class="mono" style="margin-top:.6rem">from 80.1% at the start of the shift</div>
+  </section>
 
-<section id="possible-bugs">
-<h2>Possible bugs</h2>
-<ul>
-<li><code>src/textblob/_text.py</code> line 801: Sonar [<code>python:S8510</code>] Rename this loop variable; it shadows the outer loop variable &quot;e&quot;. Pinned by <code>tests/test_nightshift_text_t038_text.py</code> (<code>t038-text</code>), <code>tests/test_nightshift_text_t039_text.py</code> (<code>t039-text</code>), <code>tests/test_nightshift_text_t040_text.py</code> (<code>t040-text</code>), <code>tests/test_nightshift_text_t041_text.py</code> (<code>t041-text</code>), <code>tests/test_nightshift_text_t042_text.py</code> (<code>t042-text</code>), <code>tests/test_nightshift_text_t043_text.py</code> (<code>t043-text</code>), <code>tests/test_nightshift_text_t044_text.py</code> (<code>t044-text</code>).</li>
-<li><code>src/textblob/_text.py</code> line 1356: Sonar [<code>python:S4143</code>] Verify this is the key that was intended; a value has already been saved for it on line 1355. Pinned by <code>tests/test_nightshift_text_t073_text.py</code> (<code>t073-text</code>), <code>tests/test_nightshift_text_t074_text.py</code> (<code>t074-text</code>), <code>tests/test_nightshift_text_m_text_1321.py</code> (<code>m-text-1321</code>).</li>
-<li><code>test_encode_string_converts_non_string_input_to_text (bytes case)</code> in <code>tests/test_nightshift_text_t002_text.py</code>: The bytes case expects an already-bytes value to become its printable string representation. That follows line 59, but is arguably surprising for an API documented as returning a byte string.</li>
-<li><code>test_find_tokens_quote_runs_around_sentence_endings: &#39;He said &quot;Hello.&quot;&#39;, &#39;He said &quot;Hello.&quot; Then left.&#39;, and &#39;&quot;Hello.&quot; She left.&#39;</code> in <code>tests/test_nightshift_text_t015_text.py</code>: These expectations leave a closing quote as a standalone chunk or attach it to the following sentence, which may be undesirable user-facing segmentation; the tests themselves exactly pin current behavior.</li>
-<li><code>test_find_tokens_stops_ascii_quote_consumption_on_even_count (both cases) and test_find_tokens_does_not_consume_quote_after_balanced_quotes</code> in <code>tests/test_nightshift_text_t016_text.py</code>: Balanced ASCII quotes produce quote-only trailing results and split one quoted utterance into multiple results, unlike the curly-quote cases. That asymmetry looks like a user-facing tokenization bug, even though the exact assertions correctly pin current behaviour.</li>
-<li><code>test_find_tokens_handles_quote_runs_at_sentence_endings (all cases)</code> in <code>tests/test_nightshift_text_t017_text.py</code>: The expected outputs detach closing quotes from the quoted sentence, sometimes emitting a quote as a standalone sentence. This matches current behavior but looks like user-visible mis-tokenization.</li>
-<li><code>test_find_tokens_even_quote_count_stops_consumption</code> in <code>tests/test_nightshift_text_t017_text.py</code>: The closing quote in &#39;Hello. &quot;Next sentence.&quot;&#39; becomes its own sentence (&#39;&quot;&#39;), suggesting the balanced-quote break leaves the quote stranded.</li>
-<li><code>test_insert_tagged_stores_f_rule_shape (all parametrized cases, tagged=True)</code> in <code>tests/test_nightshift_text_t028_text.py</code>: The stored rule uses literal True as its required existing tag, while apply compares token[1], normally a string tag, against that value. Such f-rules therefore appear unable to fire for ordinary tagged tokens; the expectation accurately records current storage but may enshrine a user-facing bug.</li>
-<li><code>test_insert_normalizes_affix_and_stores_rule_shape (affix=&#39;-x&#39;)</code> in <code>tests/test_nightshift_text_t029_text.py</code>: The test preserves an apparent user-facing bug: affix[+1:-0] is affix[1:0], so &#39;-x&#39; becomes &#39;&#39; rather than &#39;x&#39;. The docstring&#39;s &#39;-ly&#39; suffix example indicates that the leading hyphen should be removed while retaining &#39;ly&#39;.</li>
-<li><code>test_insert_tagged_stores_f_rule_shape (affix=&#39;-x&#39;)</code> in <code>tests/test_nightshift_text_t029_text.py</code>: This tagged case likewise locks in the empty suffix produced by the apparent slicing bug, yielding an f-rule with &#39;&#39; as its affix.</li>
-<li><code>test_untagged_affix_shorthand (-ly case)</code> in <code>tests/test_nightshift_text_t030_text.py</code>: The expected empty affix codifies affix[1:-0] == affix[1:0] behavior: insert(..., &quot;-ly&quot;) loses &quot;ly&quot; entirely, so the docstring&#39;s own shorthand example cannot create a &quot;-ly&quot; suffix rule. This looks like a user-facing source bug.</li>
-<li><code>test_context_append_to_populated_list_inserts_before_last_rule</code> in <code>tests/test_nightshift_text_t037_text.py</code>: The pinned behavior inserts before the existing final rule rather than at the end, which may surprise callers of an API named append unless that final rule has special sentinel semantics.</li>
-<li><code>test_apply_tags_www_domains_with_configured_tag</code> in <code>tests/test_nightshift_text_t038_text.py</code>: The expected tagging of &quot;www.example.c&quot; reflects the regex&#39;s malformed final character class, which matches a single-character TLD. This looks like a user-facing false positive for invalid domains.</li>
-<li><code>test_apply_tags_regex_matches_with_configured_tag[www-domain]</code> in <code>tests/test_nightshift_text_t039_text.py</code>: Expecting www.example.c to be tagged reflects a likely user-facing bug: RE_ENTITY2 ends with a character class matching only one character, so normal domains such as www.example.com are not recognized.</li>
-<li><code>test_synset_string_subclass_builds_assessment_from_synset</code> in <code>tests/test_nightshift_text_t054_text.py</code>: The branch is reachable only because the test manually attaches synonyms, id, and pos to a str subclass. An ordinary documented synset-ID string cannot satisfy hasattr(s, &quot;synonyms&quot;), so the source comment&#39;s plain-string usage appears broken for users.</li>
-<li><code>test_document_terms_keep_modifier_scan_across_separators</code> in <code>tests/test_nightshift_text_t058_text.py</code>: The source says None separators should stop modifier scanning for unordered documents, but the exact expectation combines &#39;very&#39; and &#39;good&#39; across a separator. This preserves order-dependent behavior and appears to be a user-facing bug.</li>
-<li><code>test_dict_terms_keep_negation_scan_across_separators</code> in <code>tests/test_nightshift_text_t058_text.py</code>: The expected assessment combines &#39;not&#39; and &#39;good&#39; across the injected separator, so the separator does not prevent negation scanning. For a weighted word mapping this order dependence is also suspicious.</li>
-<li><code>test_known_negation_sets_state_for_next_assessment</code> in <code>tests/test_nightshift_text_t062_text.py</code>: The expectation includes a standalone zero-polarity [&#39;not&#39;] assessment while also applying &#39;not&#39; to negate &#39;good&#39;. With a custom lexicon that treats &#39;not&#39; as known, this looks like a surprising duplicate user-facing assessment, although it follows the current branch logic.</li>
-<li><code>test_parse_default_collapses_newline_separated_input</code> in <code>tests/test_nightshift_text_t080_text.py</code>: For a four-word, two-line input, result.tags == [&quot;word&quot;] is unexplained and looks like a placeholder or fallback rather than meaningful tag data; verify whether TaggedString.tags has a user-facing bug.</li>
-<li><code>test_spelling_language_requires_language_to_be_supplied</code> in <code>tests/test_nightshift_text_t089_text.py</code>: The public constructor never initializes _language, so spelling.language raises AttributeError for normal users; the test documents this likely bug and then relies on private attribute injection to exercise the getter. The exact exception-message assertion is also unnecessarily implementation-specific.</li>
-<li><code>test_spelling_language_raises_attribute_error_for_fresh_instance</code> in <code>tests/test_nightshift_text_t090_text.py</code>: A normally constructed Spelling instance cannot use its public language property because __init__ never initializes _language. This may be an API bug, although the test accurately pins current behavior.</li>
-<li><code>test_spelling_language_raises_attribute_error_even_with_path_set</code> in <code>tests/test_nightshift_text_t090_text.py</code>: Setting the constructor path still leaves the public language property unusable. The expectation is specific and valid for the current implementation, but the underlying behavior is suspicious.</li>
-<li><code>test_singularize_trailing_apostrophe_case_behavior (Children&#39; -&gt; child&#39;s)</code> in <code>tests/test_nightshift_inflect_t104_inflect.py</code>: This codifies inconsistent capitalization: &quot;Dogs&#39;&quot; becomes &quot;Dog&#39;s&quot;, preserving capitalization, while &quot;Children&#39;&quot; becomes lowercase &quot;child&#39;s&quot;. That may be undesirable for user-facing text.</li>
-<li><code>test_find_tokens_stops_at_balanced_quote</code> in <code>tests/test_nightshift_text_m_text_401.py</code>: The expected result leaves the closing quotation mark as a standalone sentence, which is likely incorrect user-facing tokenization, although it accurately characterizes the current balanced-quote branch.</li>
-<li><code>test_non_classical_o_i_classical_rule (solo, tempo)</code> in <code>tests/test_nightshift_inflect_m_inflect_161.py</code>: The expected plurals &quot;soloes&quot; and &quot;tempoes&quot; are nonstandard English; users would normally expect &quot;solos&quot; and &quot;tempos&quot; (or classical &quot;soli&quot; and &quot;tempi&quot;). The test therefore preserves what looks like a source-level overgeneralization of the -o -&gt; -oes rule.</li>
-</ul>
-</section>
+  <section class="card gate">
+    <div class="mono">Sonar quality gate</div>
+    <div class="value">OK</div>
+  </section>
 
-<section id="timeline">
-<h2>Hour by hour</h2>
-<div class="hour"><span>1</span><div class="bar"><span class="accepted" style="width:70%"></span><span class="rejected" style="width:0%"></span><span class="hunts" style="width:0%"></span></div><span>30/0/0</span></div>
-<div class="hour"><span>2</span><div class="bar"><span class="accepted" style="width:72%"></span><span class="rejected" style="width:2%"></span><span class="hunts" style="width:0%"></span></div><span>31/1/0</span></div>
-<div class="hour"><span>3</span><div class="bar"><span class="accepted" style="width:81%"></span><span class="rejected" style="width:0%"></span><span class="hunts" style="width:0%"></span></div><span>35/0/0</span></div>
-<div class="hour"><span>4</span><div class="bar"><span class="accepted" style="width:93%"></span><span class="rejected" style="width:5%"></span><span class="hunts" style="width:0%"></span></div><span>40/2/0</span></div>
-<div class="hour"><span>5</span><div class="bar"><span class="accepted" style="width:28%"></span><span class="rejected" style="width:2%"></span><span class="hunts" style="width:65%"></span></div><span>12/1/28</span></div>
-<div class="hour"><span>6</span><div class="bar"><span class="accepted" style="width:33%"></span><span class="rejected" style="width:2%"></span><span class="hunts" style="width:65%"></span></div><span>14/1/28</span></div>
-<div class="hour"><span>7</span><div class="bar"><span class="accepted" style="width:5%"></span><span class="rejected" style="width:0%"></span><span class="hunts" style="width:21%"></span></div><span>2/0/9</span></div>
-</section>
+  <section class="card"><div class="mono">Tests</div><div class="value">1261</div><div class="mono">was 224</div></section>
+  <section class="card"><div class="mono">Accepted</div><div class="value">136</div></section>
+  <section class="card"><div class="mono">Rejected</div><div class="value">1</div></section>
+  <section class="card"><div class="mono">Cost</div><div class="value">$10.77</div></section>
 
-<section id="rejected">
-<h2>Rejected tasks</h2>
-<ul>
-<li><code>t135-formats</code>: tests caught only 0/1 planted bugs (need 60%)</li>
-<li><code>m-inflect-81</code>: tests caught only 0/8 planted bugs (need 60%); AI reviewer rejected: The tests use exact assertions and call the real pluralize() without mocking, but they exercise neighboring rules rather than the requested target lines. None covers my, mine, I, you, her/him/it/them, uninflected words, bass, or deer, consistent with the 0/8 mutation score.</li>
-</ul>
-</section>
+  <section class="card span-3">
+    <div class="mono">Hour by hour</div>
+    <div class="chart"><div class="col" title="30 accepted, 0 rejected, 0 mutant hunts"><span class="num">30</span><div class="stack"><span class="hunts" style="height:0%"></span><span class="rejected" style="height:0%"></span><span class="accepted" style="height:70%"></span></div><span class="hr">h1</span></div>
+<div class="col" title="31 accepted, 1 rejected, 0 mutant hunts"><span class="num">32</span><div class="stack"><span class="hunts" style="height:0%"></span><span class="rejected" style="height:2%"></span><span class="accepted" style="height:72%"></span></div><span class="hr">h2</span></div>
+<div class="col" title="35 accepted, 0 rejected, 0 mutant hunts"><span class="num">35</span><div class="stack"><span class="hunts" style="height:0%"></span><span class="rejected" style="height:0%"></span><span class="accepted" style="height:81%"></span></div><span class="hr">h3</span></div>
+<div class="col" title="40 accepted, 2 rejected, 0 mutant hunts"><span class="num">42</span><div class="stack"><span class="hunts" style="height:0%"></span><span class="rejected" style="height:5%"></span><span class="accepted" style="height:93%"></span></div><span class="hr">h4</span></div>
+<div class="col" title="12 accepted, 1 rejected, 28 mutant hunts"><span class="num">41</span><div class="stack"><span class="hunts" style="height:65%"></span><span class="rejected" style="height:2%"></span><span class="accepted" style="height:28%"></span></div><span class="hr">h5</span></div>
+<div class="col" title="14 accepted, 1 rejected, 28 mutant hunts"><span class="num">43</span><div class="stack"><span class="hunts" style="height:65%"></span><span class="rejected" style="height:2%"></span><span class="accepted" style="height:33%"></span></div><span class="hr">h6</span></div>
+<div class="col" title="2 accepted, 0 rejected, 9 mutant hunts"><span class="num">11</span><div class="stack"><span class="hunts" style="height:21%"></span><span class="rejected" style="height:0%"></span><span class="accepted" style="height:5%"></span></div><span class="hr">h7</span></div></div>
+    <div class="legend mono">
+      <span><i style="background:var(--violet)"></i>accepted</span>
+      <span><i style="background:var(--red)"></i>rejected</span>
+      <span><i style="background:var(--cyan)"></i>mutant hunts</span>
+    </div>
+  </section>
 
-<section id="planted-bugs-missed">
-<h2>Planted bugs still missed</h2>
-<ul>
-<li>src/textblob/_text.py line 1355: Add -&gt; Sub</li>
-<li>src/textblob/_text.py line 1356: Add -&gt; Sub</li>
-<li>src/textblob/blob.py line 65: return value -&gt; None</li>
-<li>src/textblob/_text.py line 1120: And -&gt; Or</li>
-<li>src/textblob/_text.py line 1112: Gt -&gt; LtE</li>
-<li>src/textblob/en/inflect.py line 191: True -&gt; False</li>
-<li>src/textblob/en/inflect.py line 207: False -&gt; True</li>
-<li>src/textblob/en/inflect.py line 215: False -&gt; True</li>
-<li>src/textblob/en/inflect.py line 227: False -&gt; True</li>
-<li>src/textblob/_text.py lines 401-440: caught 5/8; missed line 419: In -&gt; NotIn, line 403: Or -&gt; And, line 431: Eq -&gt; NotEq</li>
-<li>src/textblob/_text.py lines 441-480: caught 3/5; missed line 464: And -&gt; Or, line 478: Eq -&gt; NotEq</li>
-<li>src/textblob/_text.py lines 521-560: caught 1/5; missed line 529: Is -&gt; IsNot, line 531: Is -&gt; IsNot, line 543: Is -&gt; IsNot, line 556: True -&gt; False</li>
-<li>src/textblob/_text.py lines 601-640: caught 0/1; missed line 635: Is -&gt; IsNot</li>
-<li>src/textblob/_text.py lines 641-680: caught 0/1; missed line 666: True -&gt; False</li>
-<li>src/textblob/_text.py lines 721-760: caught 0/8; missed line 721: And -&gt; Or, line 722: And -&gt; Or, line 721: Eq -&gt; NotEq, line 721: Eq -&gt; NotEq, line 722: Eq -&gt; NotEq, line 722: Eq -&gt; NotEq, line 721: Sub -&gt; Add, line 722: Add -&gt; Sub</li>
-<li>src/textblob/_text.py lines 761-800: caught 0/1; missed line 761: Is -&gt; IsNot</li>
-<li>src/textblob/_text.py lines 841-880: caught 5/6; missed line 861: Is -&gt; IsNot</li>
-<li>src/textblob/_text.py lines 881-920: caught 2/3; missed line 915: LtE -&gt; Gt</li>
-<li>src/textblob/_text.py lines 921-960: caught 0/1; missed line 930: And -&gt; Or</li>
-<li>src/textblob/_text.py lines 961-1000: caught 5/6; missed line 970: True -&gt; False</li>
-<li>src/textblob/_text.py lines 1041-1080: caught 6/8; missed line 1048: True -&gt; False, line 1069: IsNot -&gt; Is</li>
-<li>src/textblob/_text.py lines 1081-1120: caught 3/8; missed line 1085: Or -&gt; And, line 1120: And -&gt; Or, line 1103: Or -&gt; And, line 1112: Gt -&gt; LtE, line 1103: In -&gt; NotIn</li>
-<li>src/textblob/_text.py lines 1121-1160: caught 2/4; missed line 1133: Mult -&gt; Div, line 1123: In -&gt; NotIn</li>
-<li>src/textblob/_text.py lines 1161-1200: caught 3/4; missed line 1165: Or -&gt; And</li>
-<li>src/textblob/_text.py lines 1201-1240: caught 6/8; missed line 1212: Gt -&gt; LtE, line 1221: NotEq -&gt; Eq</li>
-<li>src/textblob/_text.py lines 1321-1360: caught 3/8; missed line 1352: And -&gt; Or, line 1334: Add -&gt; Sub, line 1337: Lt -&gt; GtE, line 1339: And -&gt; Or, line 1339: In -&gt; NotIn</li>
-<li>src/textblob/_text.py lines 1361-1400: caught 1/8; missed line 1369: Eq -&gt; NotEq, line 1371: Lt -&gt; GtE, line 1376: True -&gt; False, line 1373: In -&gt; NotIn, line 1377: Add -&gt; Sub, line 1384: False -&gt; True, line 1373: Add -&gt; Sub</li>
-<li>src/textblob/_text.py lines 1481-1520: caught 3/7; missed line 1491: True -&gt; False, line 1492: True -&gt; False, line 1493: True -&gt; False, line 1495: False -&gt; True</li>
-<li>src/textblob/_text.py lines 1521-1560: caught 3/5; missed line 1538: Or -&gt; And, line 1527: Or -&gt; And</li>
-<li>src/textblob/_text.py lines 1561-1600: caught 4/5; missed line 1579: Is -&gt; IsNot</li>
-<li>src/textblob/_text.py lines 1681-1702: caught 7/8; missed line 1695: Or -&gt; And</li>
-<li>src/textblob/en/inflect.py lines 41-80: caught 0/4; missed line 77: False -&gt; True, line 78: False -&gt; True, line 79: False -&gt; True, line 80: False -&gt; True</li>
-<li>src/textblob/en/inflect.py lines 81-120: caught 0/8; missed line 86: False -&gt; True, line 92: False -&gt; True, line 98: False -&gt; True, line 101: False -&gt; True, line 105: False -&gt; True, line 111: False -&gt; True, line 114: False -&gt; True, line 117: False -&gt; True</li>
-<li>src/textblob/en/inflect.py lines 121-160: caught 0/8; missed line 125: False -&gt; True, line 133: True -&gt; False, line 137: True -&gt; False, line 141: False -&gt; True, line 145: True -&gt; False, line 149: True -&gt; False, line 153: False -&gt; True, line 157: False -&gt; True</li>
-<li>src/textblob/en/inflect.py lines 161-200: caught 0/8; missed line 164: False -&gt; True, line 167: False -&gt; True, line 171: False -&gt; True, line 177: False -&gt; True, line 181: True -&gt; False, line 187: True -&gt; False, line 191: True -&gt; False, line 194: True -&gt; False</li>
-<li>src/textblob/en/inflect.py lines 201-240: caught 0/8; missed line 201: False -&gt; True, line 202: False -&gt; True, line 207: False -&gt; True, line 209: False -&gt; True, line 215: False -&gt; True, line 217: False -&gt; True, line 223: False -&gt; True, line 227: False -&gt; True</li>
-<li>src/textblob/en/inflect.py lines 521-560: caught 3/4; missed line 553: Or -&gt; And</li>
-<li>src/textblob/en/inflect.py lines 841-880: caught 7/8; missed line 859: In -&gt; NotIn</li>
-</ul>
-</section>
+  <section class="card human">
+    <div class="mono">Needs a human</div>
+    <div class="value">25</div>
+    <div class="mono">possible bugs</div>
+    <div class="bug">
+      <div class="mono">Bug of the night</div>
+      <p class="bug-title">test_encode_string_converts_non_string_input_to_text (bytes case)</p><p class="bug-reason">The bytes case expects an already-bytes value to become its printable string representation. That follows line 59, but is arguably surprising for an API documented as returning a byte string.</p>
+    </div>
+  </section>
+</main>
 
-<section id="lessons">
-<h2>Lessons learned</h2>
-<ul>
-<li>Exercise the successful state-changing path, not just defaults and error no-ops, and assert every getter returns its updated non-default value.</li>
-<li>Exercise the exact untested failure path and assert its message and chained cause, then verify that the test adds coverage in the target file; passing through already-covered code is not enough.</li>
-<li>Assert the short-circuit, not only the return value: use doubles whose `read`/`seek` methods or format detectors raise if invoked, and include objects with exactly one checked capability. Inert values can mask both unwanted calls and weakened compound conditions.</li>
-<li>For inputs that must be rejected without I/O, assert more than the return value: use a strict fake whose read and seek methods raise, so any forbidden access fails the test.</li>
-<li>Cover the exact cases the task names, not neighboring behavior: choose inputs that reach each target branch and assert the precise expected output. Verify every target line is executed and at least one assertion would fail if it changed.</li>
-</ul>
-</section>
+<nav class="actions">
+  <a class="btn primary" href="https://github.com/not-clover/TextBlob/pull/3">Review the pull request &rarr;</a>
+  <a class="btn" href="https://sonarcloud.io/summary/new_code?id=not-clover_TextBlob&amp;pullRequest=3">Sonar analysis &#8599;</a>
+  <a class="btn" href="https://github.com/not-clover/testgap-nightshift/blob/main/reports/morning-night-2026-12-20T2256.md">Full report</a>
+</nav>
 
-<section id="links">
-<h2>Links</h2>
-<ul>
-<li><a href="https://github.com/not-clover/TextBlob/pull/3">Pull request</a></li>
-<li><a href="https://sonarcloud.io/summary/new_code?id=not-clover_TextBlob&amp;pullRequest=3">Sonar analysis</a></li>
-<li><a href="../reports/morning-night-2026-12-20T2256.md">Full Markdown report</a></li>
-</ul>
-</section>
+<p class="mono footnote">38 planted bugs still slip through · 5 lessons saved to Omega memory · the rest is in the full report</p>
+
+</div>
 </body>
 </html>

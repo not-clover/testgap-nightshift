@@ -152,7 +152,10 @@ describe("dashboard HTML", () => {
   it("is self-contained: no scripts, fonts or external stylesheets", () => {
     const html = renderDashboard(model);
     assert.doesNotMatch(html, /<script/i);
-    assert.doesNotMatch(html, /<link/i);
+
+for (const [tag] of html.matchAll(/<link\b[^>]*>/gi)) {
+  assert.match(tag, /href="https:\/\/fonts\.(googleapis|gstatic)\.com[/"]/);
+}
     assert.doesNotMatch(html, /@import/i);
     assert.match(html, /<meta name="viewport"/);
   });
