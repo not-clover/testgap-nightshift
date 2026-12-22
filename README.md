@@ -45,6 +45,7 @@ TextBlob's pattern for web addresses (`RE_ENTITY2` in `_text.py`) is meant to re
 The night shift found it because its tests record what the code does *today*, and the AI reviewer flagged the expected value as odd (tasks `t038` and `t039`). Reported upstream: [sloria/TextBlob#636](https://github.com/sloria/TextBlob/issues/636).
 
 Runner-up: `Morphology.insert()` turns a `"-ly"` suffix rule into an empty one, because `affix[+1:-0]` is `affix[1:0]` (tasks `t029` and `t030`).
+
 ## How it works
 
 The rule behind every design choice: **AI creates and judges, but code measures and verifies. When they disagree, the facts win.**
@@ -175,15 +176,17 @@ At the end of every night the report, the dashboard and the Discord message are 
 
 - **Tests pin today's behaviour, bugs included.** That's why 25 possible bugs go to a human instead of being "fixed" silently.
 - **Some tests are judged by AI alone.** 58 of 164 test files covered lines where no bug could be planted, so the reviewer's score decided. It passed 8/8 on its exam, but it's still an AI opinion.
-- **The mutation tester is simple.** It swaps operators. It can't break logic in every possible way. The bar is 60%, and 9 planted bugs still slip through the new tests.
+- **The mutation tester can still miss things.** It now plants eight kinds of bugs (swapped operators, `return None`, changed constants and strings, removed `not`, forced conditions, deleted statements), but not every possible mistake. The bar is 60%, and 9 planted bugs still slip through the new tests.
+- **One night-1 test checks line numbers.** `test_nightshift_text_m_text_841.py` asserts exact line numbers in `_text.py`. Planting a bug reformats the file, so that test fails for every bug and hides weak tests from whole-suite checks. With it left out, 5 of 7 bugs planted on line 708 get through. It should check behaviour instead, and the reviewer should have rejected it.
+- **The reporter mislabels one number.** The pull request's "273/282 on newly tested lines" adds two different checks together; the real split is in the table at the top (193/196 and 80/86). The PR description also says 33 possible bugs, while the report rebuilt later from the same saved data says 25. Both outputs are left exactly as the system generated them.
 - **One big pull request.** 164 test files is a lot to review. The report lists what to review first; splitting it up is a next step.
 - **The budget came close.** $10.77 of $12. Cheap per line, but a bigger codebase needs a bigger budget.
 
 ## AI tools used besides Tirion
 
 - **Claude (Anthropic):** helped me plan the project, explained every part step by step, and wrote most of the agent orchestration code with me. It also reviewed Tirion's output and helped fix SonarQube issues.
-- **Tirion (the main tool):** wrote every test in TextBlob (all 164 files), fixes Sonar issues in them when the gate finds any, and built `npm run report` (shown in the demo video).
-- **What I did myself:** chose the chore and the target project, set up AWS, SonarQube and GitHub, ran and debugged the nights, designed the morning report.
+- **Tirion (the main tool):** wrote every test in TextBlob (all 164 files), fixes Sonar issues in them when the gate finds any, built `npm run report`, and upgraded the bug planter `scripts/mutate.py` with five new kinds of bugs and their tests ([PR #2](https://github.com/not-clover/testgap-nightshift/pull/2), shown in the demo video).
+- **What I did myself:** chose the chore and the target project, set up AWS, SonarQube and GitHub, ran and debugged the nights, designed the morning report, and fixed by hand the Sonar issue in PR #2.
 
 ## Project layout
 
