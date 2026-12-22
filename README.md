@@ -42,7 +42,7 @@ The official run on [TextBlob](https://github.com/sloria/TextBlob) (a real Pytho
 
 `Morphology.insert()` in TextBlob's `_text.py` says in its own docstring that you can add a suffix rule like `"-ly"`. To strip the leading dash, the code does `affix[+1:-0]`. But `-0` is just `0`, so that's `affix[1:0]`: an **empty string**. The `"-ly"` rule silently becomes a rule for `""`.
 
-The night shift found this because its tests record what the code does *today*, and the AI reviewer flagged the expected value as odd (tasks `t029` and `t030`). The test pins the current behaviour, the report hands it to a human to decide. A one-character fix (`affix[1:]`) is now waiting for a maintainer.
+The night shift found this because its tests record what the code does *today*, and the AI reviewer flagged the expected value as odd (tasks `t029` and `t030`). The test pins the current behaviour, the report hands it to a human to decide.
 
 ## How it works
 
@@ -103,7 +103,7 @@ The report is honest on purpose: possible bugs come first, rejected work is list
 
 **You need:** Windows 10/11 with **Developer Mode on** (Omega's memory store uses symlinks) · Node.js 22.18+ · Python 3.12 · git and the GitHub CLI (`gh`) · [Tirion](https://github.com/tirioncode/tirion) · an AWS account with Bedrock access to `global.amazon.ergo-1.0` · a SonarQube Cloud project for the repo you want to test.
 
-Any Python repo tested with pytest works. TextBlob is the example.
+Any Python repo that uses pytest with a `src/` and `tests/` layout works. TextBlob is the example.
 
 ```powershell
 # 1. The agent team
