@@ -186,7 +186,7 @@ At the end of every night the report, the dashboard and the Discord message are 
 
 - **Claude (Anthropic):** helped me plan the project, explained every part step by step, and wrote most of the agent orchestration code with me. It also reviewed Tirion's output and helped fix SonarQube issues.
 - **Tirion (the main tool):** wrote every test in TextBlob (all 164 files), fixes Sonar issues in them when the gate finds any, built `npm run report`, and upgraded the bug planter `scripts/mutate.py` with five new kinds of bugs and their tests ([PR #2](https://github.com/not-clover/testgap-nightshift/pull/2), shown in the demo video).
-- **What I did myself:** chose the chore and the target project, set up AWS, SonarQube and GitHub, ran and debugged the nights, designed the morning report, and fixed by hand the Sonar issue in PR #2.
+- **What I did myself:** chose the chore and the target project, set up AWS, SonarQube and GitHub, ran and debugged the nights, designed the morning report. 
 
 ## Project layout
 
