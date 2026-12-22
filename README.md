@@ -25,7 +25,8 @@ The official run on [TextBlob](https://github.com/sloria/TextBlob) (a real Pytho
 | Test coverage (whole suite, pytest-cov) | 80.1% | **98.7%** |
 | Passing tests | 224 | **1,261** |
 | Whole test suite passes | yes | yes |
-| Planted bugs caught on the newly tested lines | 0 (no test ran them) | **273 / 282** |
+| Planted bugs caught on newly tested lines (coverage tasks) | 0 (no test ran them) | **193 / 196** |
+| Bugs the old tests missed, now caught (mutant hunt) | 0 | **80 / 86** |
 
 | The night in numbers | |
 | --- | --- |
