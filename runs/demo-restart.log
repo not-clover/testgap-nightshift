@@ -1,0 +1,146 @@
+2026-12-22T16:36:49.047Z [supervisor] Supervisor started; logging to logs\demo-restart.log
+2026-12-22T16:36:49.062Z [supervisor] Starting the night shift (crashes in a row so far: 0)
+2026-12-22T16:36:54.581Z [night] Starting night-2026-12-22T1636
+2026-12-22T16:36:54.583Z [night] Shift ends 2026-12-22T23:36:54.577Z (new work until 2026-12-22T22:46:54.577Z); budget $12.00
+2026-12-22T16:36:54.614Z [scout] Reading coverage and issues for not-clover_TextBlob from SonarQube Cloud
+2026-12-22T16:36:54.916Z [scout] Project coverage 80.9% (345 of 1804 lines untested)
+2026-12-22T16:36:54.991Z [scout] 4 open Sonar issues (4 reliability/security)
+2026-12-22T16:36:55.122Z [scout] Found 9 files with untested lines:
+2026-12-22T16:36:55.123Z [scout]   priority 6176  src/textblob/_text.py  (277 untested, complexity 482, 3 bug-like Sonar issue(s))
+2026-12-22T16:36:55.124Z [scout]   priority  128  src/textblob/en/inflect.py  (20 untested, complexity 83)
+2026-12-22T16:36:55.124Z [scout]   priority   97  src/textblob/en/__init__.py  (20 untested, complexity 27)
+2026-12-22T16:36:55.125Z [scout]   priority   72  src/textblob/classifiers.py  (10 untested, complexity 26, 1 bug-like Sonar issue(s))
+2026-12-22T16:36:55.125Z [scout]   priority   47  src/textblob/blob.py  (9 untested, complexity 36)
+2026-12-22T16:36:55.126Z [scout]   priority   10  src/textblob/mixins.py  (4 untested, complexity 4)
+2026-12-22T16:36:55.126Z [scout]   priority    9  src/textblob/formats.py  (3 untested, complexity 6)
+2026-12-22T16:36:55.127Z [scout]   priority    4  src/textblob/utils.py  (1 untested, complexity 13)
+2026-12-22T16:36:55.127Z [scout]   priority    3  src/textblob/decorators.py  (1 untested, complexity 4)
+2026-12-22T16:36:55.130Z [scout] Saved ranked gaps to .omega-demo\gaps.json
+2026-12-22T16:36:55.215Z [skeptic] Measuring baseline coverage on dev (whole suite)
+2026-12-22T16:37:37.525Z [skeptic] Baseline 80.1% (224 passed, 1 skipped in 40.41s)
+2026-12-22T16:37:37.548Z [planner] Skipping src/textblob/download_corpora.py (listed in SKIP_FILES)
+2026-12-22T16:37:40.601Z [planner] src/textblob/utils.py: 1 tasks covering 1 of 1 untested lines
+2026-12-22T16:37:41.011Z [planner] src/textblob/decorators.py: 1 tasks covering 1 of 1 untested lines
+2026-12-22T16:37:41.837Z [planner] src/textblob/mixins.py: 4 tasks covering 4 of 4 untested lines
+2026-12-22T16:37:42.259Z [planner] src/textblob/formats.py: 3 tasks covering 3 of 3 untested lines
+2026-12-22T16:37:47.326Z [planner] src/textblob/blob.py: 4 tasks covering 8 of 9 untested lines
+2026-12-22T16:37:47.442Z [planner] src/textblob/classifiers.py: 8 tasks covering 10 of 10 untested lines
+2026-12-22T16:37:48.255Z [planner] src/textblob/en/__init__.py: 9 tasks covering 18 of 20 untested lines
+2026-12-22T16:37:55.436Z [planner] src/textblob/en/inflect.py: 11 tasks covering 20 of 20 untested lines
+2026-12-22T16:38:30.671Z [planner] src/textblob/_text.py: 94 tasks covering 275 of 277 untested lines
+2026-12-22T16:38:30.704Z [eval] Reviewer eval: 8 hand-labelled test files
+2026-12-22T16:39:05.345Z [eval] Reviewer eval: 8/8 correct (100%); AI review alone trusted tonight
+2026-12-22T16:39:05.356Z [night] Plan: 135 coverage tasks
+2026-12-22T16:39:05.390Z [fixer] Task t001-text (coverage): src/textblob/_text.py lines 39-44
+2026-12-22T16:39:05.666Z [fixer] Calling Tirion on branch nightshift/t001-text (limit 900s)
+2026-12-22T16:40:27.773Z [supervisor] Supervisor started; logging to logs\demo-restart.log
+2026-12-22T16:40:27.789Z [supervisor] Starting the night shift (crashes in a row so far: 0)
+2026-12-22T16:40:32.413Z [night] Resuming night night-2026-12-22T1636 (started 2026-12-22T16:36:54.577Z)
+2026-12-22T16:40:32.414Z [night] Shift ends 2026-12-22T17:36:54.577Z (new work until 2026-12-22T17:16:54.577Z); budget $1.00
+2026-12-22T16:40:32.438Z [night] Plan: 135 coverage tasks
+2026-12-22T16:40:32.441Z [night] t001-text: step(s) fix were interrupted; running them again
+2026-12-22T16:40:32.481Z [fixer] Task t001-text (coverage): src/textblob/_text.py lines 39-44
+2026-12-22T16:40:32.769Z [fixer] Calling Tirion on branch nightshift/t001-text (limit 900s)
+2026-12-22T16:41:00.973Z [fixer] Tirion finished: completed (exit 0, ~$0.0206)
+2026-12-22T16:41:01.375Z [fixer] Committed tests/test_nightshift_text_t001_text.py on nightshift/t001-text
+2026-12-22T16:41:01.603Z [skeptic] Checking nightshift/t001-text
+2026-12-22T16:42:01.684Z [skeptic] still working on t001-text (1m elapsed)
+2026-12-22T16:42:01.909Z [skeptic] ACCEPTED t001-text: +6 lines covered, planted bugs caught: 2/2
+2026-12-22T16:42:01.977Z [fixer] Task t002-text (coverage): src/textblob/_text.py lines 50-59
+2026-12-22T16:42:02.226Z [fixer] Calling Tirion on branch nightshift/t002-text (limit 900s)
+2026-12-22T16:42:39.795Z [fixer] Tirion finished: completed (exit 0, ~$0.0334)
+2026-12-22T16:42:40.102Z [fixer] Committed tests/test_nightshift_text_t002_text.py on nightshift/t002-text
+2026-12-22T16:42:40.363Z [skeptic] Checking nightshift/t002-text
+2026-12-22T16:43:40.469Z [skeptic] still working on t002-text (1m elapsed)
+2026-12-22T16:44:00.521Z [skeptic] ACCEPTED t002-text: +10 lines covered, planted bugs caught: 11/12
+2026-12-22T16:44:00.579Z [fixer] Task t003-text (coverage): src/textblob/_text.py lines 67-71
+2026-12-22T16:44:00.844Z [fixer] Calling Tirion on branch nightshift/t003-text (limit 900s)
+2026-12-22T16:44:38.020Z [fixer] Tirion finished: completed (exit 0, ~$0.0265)
+2026-12-22T16:44:38.309Z [fixer] Committed tests/test_nightshift_text_t003_text.py on nightshift/t003-text
+2026-12-22T16:44:38.528Z [skeptic] Checking nightshift/t003-text
+2026-12-22T16:45:38.610Z [skeptic] still working on t003-text (1m elapsed)
+2026-12-22T16:45:49.827Z [skeptic] ACCEPTED t003-text: +5 lines covered, planted bugs caught: 5/5
+2026-12-22T16:45:49.893Z [fixer] Task t004-text (coverage): src/textblob/_text.py lines 83
+2026-12-22T16:45:50.130Z [fixer] Calling Tirion on branch nightshift/t004-text (limit 900s)
+2026-12-22T16:46:14.530Z [fixer] Tirion finished: completed (exit 0, ~$0.0173)
+2026-12-22T16:46:14.814Z [fixer] Committed tests/test_nightshift_text_t004_text.py on nightshift/t004-text
+2026-12-22T16:46:15.031Z [skeptic] Checking nightshift/t004-text
+2026-12-22T16:47:08.227Z [skeptic] ACCEPTED t004-text: +2 lines covered, planted bugs caught: n/a (no mutants possible)
+2026-12-22T16:47:08.286Z [fixer] Task t005-text (coverage): src/textblob/_text.py lines 141
+2026-12-22T16:47:08.545Z [fixer] Calling Tirion on branch nightshift/t005-text (limit 900s)
+2026-12-22T16:47:42.250Z [fixer] Tirion finished: completed (exit 0, ~$0.0211)
+2026-12-22T16:47:42.490Z [fixer] Committed tests/test_nightshift_text_t005_text.py on nightshift/t005-text
+2026-12-22T16:47:42.782Z [skeptic] Checking nightshift/t005-text
+2026-12-22T16:48:42.894Z [skeptic] still working on t005-text (1m elapsed)
+2026-12-22T16:48:44.978Z [skeptic] ACCEPTED t005-text: +2 lines covered, planted bugs caught: n/a (no mutants possible)
+2026-12-22T16:48:45.040Z [fixer] Task t006-text (coverage): src/textblob/_text.py lines 95
+2026-12-22T16:48:45.355Z [fixer] Calling Tirion on branch nightshift/t006-text (limit 900s)
+2026-12-22T16:49:45.356Z [fixer] still working on t006-text (1m elapsed)
+2026-12-22T16:49:56.186Z [fixer] Tirion finished: completed (exit 0, ~$0.0826)
+2026-12-22T16:49:56.508Z [fixer] Committed tests/test_nightshift_text_t006_text.py on nightshift/t006-text
+2026-12-22T16:49:56.704Z [skeptic] Checking nightshift/t006-text
+2026-12-22T16:50:51.064Z [skeptic] ACCEPTED t006-text: +9 lines covered, planted bugs caught: 2/2
+2026-12-22T16:50:51.122Z [fixer] Task t007-text (coverage): src/textblob/_text.py lines 101
+2026-12-22T16:50:51.440Z [fixer] Calling Tirion on branch nightshift/t007-text (limit 900s)
+2026-12-22T16:51:51.453Z [fixer] still working on t007-text (1m elapsed)
+2026-12-22T16:52:23.235Z [fixer] Tirion finished: completed (exit 0, ~$0.0636)
+2026-12-22T16:52:24.065Z [fixer] Committed tests/test_nightshift_text_t007_text.py on nightshift/t007-text
+2026-12-22T16:52:24.773Z [skeptic] Checking nightshift/t007-text
+2026-12-22T16:53:25.029Z [skeptic] still working on t007-text (1m elapsed)
+2026-12-22T16:54:25.031Z [skeptic] still working on t007-text (2m elapsed)
+2026-12-22T16:55:25.037Z [skeptic] still working on t007-text (3m elapsed)
+2026-12-22T16:55:54.018Z [skeptic] ACCEPTED t007-text: +9 lines covered, planted bugs caught: 2/2
+2026-12-22T16:55:54.179Z [fixer] Task t008-text (coverage): src/textblob/_text.py lines 110
+2026-12-22T16:55:54.976Z [fixer] Calling Tirion on branch nightshift/t008-text (limit 900s)
+2026-12-22T16:56:54.984Z [fixer] still working on t008-text (1m elapsed)
+2026-12-22T16:57:52.660Z [fixer] Tirion finished: completed (exit 0, ~$0.0811)
+2026-12-22T16:57:53.539Z [fixer] Committed tests/test_nightshift_text_t008_text.py on nightshift/t008-text
+2026-12-22T16:57:54.267Z [skeptic] Checking nightshift/t008-text
+2026-12-22T16:58:54.593Z [skeptic] still working on t008-text (1m elapsed)
+2026-12-22T16:59:54.594Z [skeptic] still working on t008-text (2m elapsed)
+2026-12-22T17:00:54.597Z [skeptic] still working on t008-text (3m elapsed)
+2026-12-22T17:01:08.685Z [skeptic] ACCEPTED t008-text: +9 lines covered, planted bugs caught: 2/2
+2026-12-22T17:01:08.829Z [fixer] Task t009-text (coverage): src/textblob/_text.py lines 119, 122, 125, 128, 131, 134
+2026-12-22T17:01:09.632Z [fixer] Calling Tirion on branch nightshift/t009-text (limit 900s)
+2026-12-22T17:02:09.639Z [fixer] still working on t009-text (1m elapsed)
+2026-12-22T17:03:09.638Z [fixer] still working on t009-text (2m elapsed)
+2026-12-22T17:04:08.496Z [fixer] Tirion finished: completed (exit 0, ~$0.1201)
+2026-12-22T17:04:09.353Z [fixer] Committed tests/test_nightshift_text_t009_text.py on nightshift/t009-text
+2026-12-22T17:04:10.072Z [skeptic] Checking nightshift/t009-text
+2026-12-22T17:05:10.349Z [skeptic] still working on t009-text (1m elapsed)
+2026-12-22T17:06:10.356Z [skeptic] still working on t009-text (2m elapsed)
+2026-12-22T17:07:10.370Z [skeptic] still working on t009-text (3m elapsed)
+2026-12-22T17:08:04.278Z [skeptic] ACCEPTED t009-text: +9 lines covered, planted bugs caught: 12/12
+2026-12-22T17:08:04.432Z [fixer] Task t010-text (coverage): src/textblob/_text.py lines 147-150, 153, 156, 159, 162
+2026-12-22T17:08:05.140Z [fixer] Calling Tirion on branch nightshift/t010-text (limit 900s)
+2026-12-22T17:09:05.154Z [fixer] still working on t010-text (1m elapsed)
+2026-12-22T17:10:05.156Z [fixer] still working on t010-text (2m elapsed)
+2026-12-22T17:10:26.889Z [fixer] Tirion finished: completed (exit 0, ~$0.0513)
+2026-12-22T17:10:27.745Z [fixer] Committed tests/test_nightshift_text_t010_text.py on nightshift/t010-text
+2026-12-22T17:10:28.462Z [skeptic] Checking nightshift/t010-text
+2026-12-22T17:11:28.718Z [skeptic] still working on t010-text (1m elapsed)
+2026-12-22T17:12:28.729Z [skeptic] still working on t010-text (2m elapsed)
+2026-12-22T17:13:28.730Z [skeptic] still working on t010-text (3m elapsed)
+2026-12-22T17:14:28.731Z [skeptic] still working on t010-text (4m elapsed)
+2026-12-22T17:14:41.303Z [skeptic] ACCEPTED t010-text: +8 lines covered, planted bugs caught: 12/12
+2026-12-22T17:14:41.455Z [fixer] Task t011-text (coverage): src/textblob/_text.py lines 165, 168, 171, 174, 177
+2026-12-22T17:14:42.244Z [fixer] Calling Tirion on branch nightshift/t011-text (limit 900s)
+2026-12-22T17:15:42.261Z [fixer] still working on t011-text (1m elapsed)
+2026-12-22T17:15:50.136Z [fixer] Tirion finished: completed (exit 0, ~$0.0452)
+2026-12-22T17:15:51.050Z [fixer] Committed tests/test_nightshift_text_t011_text.py on nightshift/t011-text
+2026-12-22T17:15:51.782Z [skeptic] Checking nightshift/t011-text
+2026-12-22T17:16:52.058Z [skeptic] still working on t011-text (1m elapsed)
+2026-12-22T17:17:52.058Z [skeptic] still working on t011-text (2m elapsed)
+2026-12-22T17:18:52.063Z [skeptic] still working on t011-text (3m elapsed)
+2026-12-22T17:19:42.183Z [skeptic] ACCEPTED t011-text: +9 lines covered, planted bugs caught: 10/10
+2026-12-22T17:19:42.308Z [night] No new work: shift time was up
+2026-12-22T17:19:42.313Z [night] Work done: 11 accepted, 0 not accepted, 0 hunts, ~$0.81 spent
+2026-12-22T17:22:49.372Z [gate] Pull request https://github.com/not-clover/TextBlob/pull/4 (head 2645e5f, 11 test files)
+2026-12-22T17:22:49.723Z [gate] Waiting for SonarQube Cloud to analyse PR #4 (10 min left)
+2026-12-22T17:23:49.949Z [gate] Waiting for SonarQube Cloud to analyse PR #4 (9 min left)
+2026-12-22T17:24:50.300Z [gate] Waiting for SonarQube Cloud to analyse PR #4 (8 min left)
+2026-12-22T17:25:50.797Z [gate] Quality gate of PR #4: OK; 0 new issue(s) in the night's test files
+2026-12-22T17:25:58.096Z [reporter] Morning Report written to C:\Users\ishit\Desktop\NightShift\testgap-nightshift\reports\morning-night-2026-12-22T1636.md; pull request https://github.com/not-clover/TextBlob/pull/4; dashboard C:\Users\ishit\Desktop\NightShift\testgap-nightshift\docs\nights\night-2026-12-22T1636.html
+2026-12-22T17:25:58.132Z [night] Work and report done. Idle; 11 min until the shift ends
+2026-12-22T17:36:54.599Z [night] Shift over
+2026-12-22T17:36:54.862Z [supervisor] Night shift exited cleanly; supervisor done
