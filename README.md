@@ -8,6 +8,8 @@ TestGap Night Shift is a team of AI agents that works overnight to write tests f
 | --- | --- | --- | --- | --- |
 | [Open the dashboard](https://not-clover.github.io/testgap-nightshift/) | [`runs/run-2026-12-20T2256Z.log`](runs/run-2026-12-20T2256Z.log) | [`reports/morning-night-2026-12-20T2256.md`](reports/morning-night-2026-12-20T2256.md) | [TextBlob PR #3](https://github.com/not-clover/TextBlob/pull/3) | [TextBlob](https://sonarcloud.io/project/overview?id=not-clover_TextBlob), [testgap-nightshift](https://sonarcloud.io/project/overview?id=not-clover_testgap-nightshift) |
 
+🎬 [Demo video](https://youtu.be/YOUR-LINK) · 🔌 [Pull-the-plug log](runs/demo-restart.log)
+
 ## The chore
 
 Almost every codebase has code that no test ever runs. Writing tests for it is slow and boring, so it keeps getting pushed to "later" and that code can break without anyone noticing.
