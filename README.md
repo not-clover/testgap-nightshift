@@ -38,12 +38,13 @@ The official run on [TextBlob](https://github.com/sloria/TextBlob) (a real Pytho
 | Possible bugs handed to a human | 25 |
 | Cost | ~$10.77 (Tirion $9.44 + 190 Omega agent calls $1.33), about $0.008 per newly covered line, paid from AWS free-plan credits |
 
-### 🐛 Bug of the night
+#### 🐛 Bug of the night
 
-`Morphology.insert()` in TextBlob's `_text.py` says in its own docstring that you can add a suffix rule like `"-ly"`. To strip the leading dash, the code does `affix[+1:-0]`. But `-0` is just `0`, so that's `affix[1:0]`: an **empty string**. The `"-ly"` rule silently becomes a rule for `""`.
+TextBlob's pattern for web addresses (`RE_ENTITY2` in `_text.py`) is meant to recognise names like `www.example.com`. It ends with `[com|org|net|edu|de|uk]`, which is a character class: it matches **one** letter, not one of those endings. So `www.example.c` counts as a web address, and `www.example.com` doesn't.
 
-The night shift found this because its tests record what the code does *today*, and the AI reviewer flagged the expected value as odd (tasks `t029` and `t030`). The test pins the current behaviour, the report hands it to a human to decide.
+The night shift found it because its tests record what the code does *today*, and the AI reviewer flagged the expected value as odd (tasks `t038` and `t039`). Reported upstream: [sloria/TextBlob#636](https://github.com/sloria/TextBlob/issues/636).
 
+Runner-up: `Morphology.insert()` turns a `"-ly"` suffix rule into an empty one, because `affix[+1:-0]` is `affix[1:0]` (tasks `t029` and `t030`).
 ## How it works
 
 The rule behind every design choice: **AI creates and judges, but code measures and verifies. When they disagree, the facts win.**
