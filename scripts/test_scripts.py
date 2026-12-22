@@ -465,11 +465,12 @@ def test_ids_replant_each_new_kind_exactly(repo):
     assert result["killed"] == 0
     assert len(result["survived_ids"]) == len(wanted)
     assert set(result["survived_ids"]) == set(ids)
-    for candidate in wanted:
-        number, position, _ = candidate
-        assert mutate.make_mutant(textwrap.dedent(source), number, position) == mutate.make_mutant(
-            textwrap.dedent(source), number, position
-        )
+    dedented = textwrap.dedent(source)
+    for number, position, _ in wanted:
+        first = mutate.make_mutant(dedented, number, position)
+        second = mutate.make_mutant(dedented, number, position)
+        assert first == second
+        assert first != dedented
 
 
 def test_max_choice_is_deterministic_and_spreads_across_kinds_and_lines():
