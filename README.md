@@ -8,7 +8,7 @@ TestGap Night Shift is a team of AI agents that works overnight to write tests f
 | --- | --- | --- | --- | --- |
 | [Open the dashboard](https://not-clover.github.io/testgap-nightshift/) | [`runs/run-2026-12-20T2256Z.log`](runs/run-2026-12-20T2256Z.log) | [`reports/morning-night-2026-12-20T2256.md`](reports/morning-night-2026-12-20T2256.md) | [TextBlob PR #3](https://github.com/not-clover/TextBlob/pull/3) | [TextBlob](https://sonarcloud.io/project/overview?id=not-clover_TextBlob), [testgap-nightshift](https://sonarcloud.io/project/overview?id=not-clover_testgap-nightshift) |
 
-🎬 [Demo video](https://youtu.be/YOUR-LINK) · 🔌 [Pull-the-plug log](runs/demo-restart.log)
+🎬 [Demo video](https://www.youtube.com/watch?v=LnLFZ81WMDw&feature=youtu.be) · 🔌 [Pull-the-plug log](runs/demo-restart.log)
 
 ## The chore
 
@@ -184,7 +184,7 @@ At the end of every night the report, the dashboard and the Discord message are 
 - **One big pull request.** 164 test files is a lot to review. The report lists what to review first; splitting it up is a next step.
 - **The budget came close.** $10.77 of $12. Cheap per line, but a bigger codebase needs a bigger budget.
 
-## AI tools used besides Tirion
+## AI tools used
 
 - **Claude (Anthropic):** helped me plan the project, explained every part step by step, and wrote most of the agent orchestration code with me. It also reviewed Tirion's output and helped fix SonarQube issues.
 - **Tirion (the main tool):** wrote every test in TextBlob (all 164 files), fixes Sonar issues in them when the gate finds any, built `npm run report`, and upgraded the bug planter `scripts/mutate.py` with five new kinds of bugs and their tests ([PR #2](https://github.com/not-clover/testgap-nightshift/pull/2), shown in the demo video).
